@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Soroban Playground — Explore &amp; Call Live Stellar Contracts</title>
-    <meta name="description" content="Look up any live Soroban smart contract on the Stellar testnet, browse its functions, and simulate calls right from your browser. No setup, no wallet needed for reads." />
+    <meta name="description" content="Look up any live Soroban smart contract on Stellar testnet or mainnet, browse the real interfaces of deployed contracts — the XLM and USDC asset contracts, Soroswap, Blend — and simulate calls right from your browser. No setup, no wallet needed for reads." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -118,7 +118,15 @@
         background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
         box-shadow: var(--shadow); padding: 20px;
       }
-      .lookup-card label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
+      .lookup-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+      .lookup-top label { display: block; font-weight: 600; font-size: .92rem; }
+      .net-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg); gap: 2px; }
+      .net-opt {
+        border: 0; background: transparent; border-radius: 999px; padding: 5px 15px;
+        font-weight: 600; font-size: .86rem; color: var(--ink-2); min-height: 32px;
+      }
+      .net-opt.active { background: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .net-opt.active { color: #04222a; } }
       .lookup-row { display: flex; gap: 10px; }
       .lookup-row input {
         flex: 1 1 auto; min-width: 0;
@@ -139,6 +147,7 @@
       .btn-ghost:hover { color: var(--ink); border-color: var(--ink-3); }
       .btn[disabled] { opacity: .55; cursor: wait; }
       .lookup-hint { margin: 12px 0 0; font-size: .86rem; color: var(--ink-3); }
+      .lookup-hint.warn { color: var(--gold); font-weight: 500; }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
       .chip {
         border: 1px solid var(--line); background: var(--bg); color: var(--ink-2);
@@ -183,7 +192,7 @@
       .badge-gold { background: var(--gold-soft); color: var(--gold); }
       .badge-soft { background: var(--surface-2); color: var(--ink-2); }
       .badge-accent { background: var(--accent-soft); color: var(--accent-strong); }
-      .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 22px; margin-top: 8px; }
+      .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 22px; margin-top: 8px; }
       .meta-grid .k { font-size: .76rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
       .meta-grid .v { font-family: "IBM Plex Mono", monospace; font-size: .86rem; word-break: break-all; }
       .contract-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -199,6 +208,11 @@
       }
       .panel-head h3 { margin: 0; font-size: 1rem; }
       .panel-head .count { color: var(--ink-3); font-size: .85rem; }
+      .iface-select {
+        margin-left: auto; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--bg); color: var(--ink); font-size: .84rem; font-weight: 500; min-height: 34px;
+        max-width: 100%;
+      }
       .fn-list { list-style: none; margin: 0; padding: 6px; }
       .fn-item { border-radius: 10px; }
       .fn-item + .fn-item { margin-top: 2px; }
@@ -219,12 +233,13 @@
       .field { margin-bottom: 12px; }
       .field label { display: block; font-size: .86rem; font-weight: 600; margin-bottom: 5px; }
       .field label .type { color: var(--accent-strong); font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: .8rem; margin-left: 6px; }
-      .field input, .field select {
+      .field input, .field select, .field textarea {
         width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px;
         background: var(--bg); color: var(--ink); font-size: .92rem;
         font-family: "IBM Plex Mono", monospace;
       }
-      .field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .field textarea { font-size: .82rem; min-height: 76px; resize: vertical; line-height: 1.5; }
+      .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
       .field .hint { font-size: .78rem; color: var(--ink-3); margin-top: 4px; }
       .no-args { color: var(--ink-3); font-size: .9rem; background: var(--surface-2); border-radius: 9px; padding: 10px 12px; }
       .call-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 6px; }
@@ -245,16 +260,24 @@
       .empty-call { padding: 34px 22px; text-align: center; color: var(--ink-3); }
       .empty-call strong { color: var(--ink-2); display: block; font-size: 1rem; margin-bottom: 4px; }
 
-      /* ---------- examples ---------- */
+      /* ---------- presets ---------- */
       .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
       .ex-card {
         background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
         padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
       }
       .ex-card h3 { margin: 0; font-size: 1.08rem; }
-      .ex-card p { margin: 0; color: var(--ink-2); font-size: .93rem; flex: 1; }
-      .ex-card .cid { font-family: "IBM Plex Mono", monospace; font-size: .76rem; color: var(--ink-3); word-break: break-all; }
-      .ex-card .btn { align-self: flex-start; margin-top: 6px; }
+      .ex-card p { margin: 0; color: var(--ink-2); font-size: .93rem; }
+      .cid-block { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+      .cid-line { font-size: .74rem; line-height: 1.5; }
+      .cid-net {
+        display: inline-block; font-weight: 700; color: var(--ink-2); text-transform: uppercase;
+        letter-spacing: .05em; font-size: .66rem; margin-right: 5px;
+      }
+      .cid-line .cid { font-family: "IBM Plex Mono", monospace; color: var(--ink-3); word-break: break-all; }
+      .cid-line a { font-weight: 600; white-space: nowrap; }
+      .ex-card .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+      .ex-card .btn-row .btn { flex: 1 1 auto; }
 
       /* ---------- how it works ---------- */
       .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -301,7 +324,7 @@
         <span class="net-pill" id="netPill"><span class="live-dot" aria-hidden="true"></span><span id="netPillText">Testnet · connecting…</span></span>
         <nav aria-label="Sections">
           <a href="#workspace">Workspace</a>
-          <a href="#examples">Examples</a>
+          <a href="#examples">Contracts</a>
           <a href="#how">How calls work</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -311,11 +334,17 @@
     <main class="wrap">
       <section class="hero">
         <h1>Look up a live Soroban contract. Call it from your browser.</h1>
-        <p class="lede">Paste any contract ID on the Stellar <strong>testnet</strong>, check that it really exists on-chain, browse the functions it exposes, and simulate calls against the live Soroban RPC — no wallet, no setup, nothing to install.</p>
+        <p class="lede">Paste any contract ID on Stellar <strong>testnet or mainnet</strong>, check that it really exists on-chain, browse the functions it exposes, and simulate calls against the live Soroban RPC — no wallet, no setup, nothing to install. Every preset below is a real, deployed contract: the XLM and USDC asset contracts, Soroswap, and Blend.</p>
 
         <div class="lookup-card">
           <form id="lookupForm">
-            <label for="contractInput">Contract ID (testnet)</label>
+            <div class="lookup-top">
+              <label for="contractInput">Contract ID</label>
+              <div class="net-toggle" role="group" aria-label="Network">
+                <button type="button" class="net-opt active" id="netTestnet">Testnet</button>
+                <button type="button" class="net-opt" id="netMainnet">Mainnet</button>
+              </div>
+            </div>
             <div class="lookup-row">
               <input id="contractInput" class="mono" type="text" spellcheck="false" autocomplete="off"
                 placeholder="C…  (56 characters, starts with C)"
@@ -323,16 +352,20 @@
               <button class="btn btn-primary" type="submit" id="lookupBtn">Look up contract</button>
             </div>
             <div class="chips" aria-label="Quick lookups">
-              <button class="chip" type="button" data-fill="CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC">XLM token contract (SAC)</button>
+              <button class="chip" type="button" data-preset-chip="xlm:testnet">XLM contract · testnet</button>
+              <button class="chip" type="button" data-preset-chip="usdc:mainnet">USDC contract · mainnet</button>
+              <button class="chip" type="button" data-preset-chip="router:mainnet">Soroswap Router · mainnet</button>
+              <button class="chip" type="button" data-preset-chip="blendpool:mainnet">Blend pool · mainnet</button>
               <button class="chip" type="button" id="friendbotChip">Get a testnet account ↗</button>
             </div>
             <p class="lookup-status" id="lookupStatus" role="status"></p>
-            <p class="lookup-hint">The check runs against the public Soroban RPC at <span class="mono">soroban-testnet.stellar.org</span>. Read-only simulations are free and never touch your funds — this is testnet.</p>
+            <p class="lookup-hint">The check runs against the public Soroban RPC at <span class="mono" id="rpcHost">soroban-testnet.stellar.org</span>. Simulations are read-only — they never sign, submit, or spend anything, on either network.</p>
+            <p class="lookup-hint warn" id="mainnetNote" hidden>Mainnet contracts hold real assets. Exploring and simulating here is free and safe, but double-check every address before running a copied CLI command with a real key.</p>
           </form>
         </div>
 
-        <div class="stats-strip" aria-label="Live testnet status">
-          <div class="stat"><div class="k">Network</div><div class="v">Testnet</div><div class="s">Soroban RPC, public endpoint</div></div>
+        <div class="stats-strip" aria-label="Live network status">
+          <div class="stat"><div class="k">Network</div><div class="v" id="statNetwork">Testnet</div><div class="s" id="statNetworkSub">soroban-testnet.stellar.org</div></div>
           <div class="stat"><div class="k">Latest ledger</div><div class="v" id="statLedger">—</div><div class="s" id="statLedgerSub">fetching from RPC…</div></div>
           <div class="stat"><div class="k">RPC health</div><div class="v" id="statHealth">—</div><div class="s">getHealth check</div></div>
           <div class="stat"><div class="k">Simulations</div><div class="v" id="statSims">0</div><div class="s">run in this session</div></div>
@@ -342,14 +375,15 @@
       <section class="block" id="workspace">
         <div class="block-head">
           <h2>Workspace</h2>
-          <p id="workspaceSub">Showing the XLM token contract — look up any contract above to explore it here.</p>
+          <p id="workspaceSub">Showing the XLM token contract on testnet — load a preset below or look up any contract above.</p>
         </div>
 
         <div class="contract-card" id="contractCard">
-          <span class="badge badge-gold" id="contractBadge">Example loaded · not yet verified</span>
+          <span class="badge badge-gold" id="contractBadge">Preset loaded · not yet verified</span>
           <div class="cid" id="contractIdShown">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</div>
           <div class="meta-grid">
             <div><div class="k">Contract</div><div class="v" id="metaName">XLM Stellar Asset Contract</div></div>
+            <div><div class="k">Network</div><div class="v" id="metaNetwork">Testnet</div></div>
             <div><div class="k">Interface</div><div class="v" id="metaIface">SEP-41 token + SAC admin</div></div>
             <div><div class="k">Wasm hash</div><div class="v" id="metaWasm">— run a lookup to fetch</div></div>
             <div><div class="k">Explorer</div><div class="v"><a id="metaExplorer" href="https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" target="_blank" rel="noopener">stellar.expert ↗</a></div></div>
@@ -365,42 +399,99 @@
             <div class="panel-head">
               <h3>Functions</h3>
               <span class="count" id="fnCount"></span>
-              <span class="badge badge-soft" id="specBadge">Curated interface</span>
+              <select class="iface-select" id="ifaceSelect" aria-label="Interface to browse this contract with">
+                <option value="sac">SEP-41 + SAC admin</option>
+                <option value="sep41">SEP-41 token</option>
+                <option value="router">Soroswap Router</option>
+                <option value="factory">Soroswap Factory</option>
+                <option value="blend-pool">Blend v2 pool</option>
+              </select>
             </div>
             <ul class="fn-list" id="fnList"></ul>
           </div>
 
           <div class="panel" id="callPanel">
-            <div class="panel-head"><h3>Call</h3><span class="count">simulated against live testnet</span></div>
+            <div class="panel-head"><h3>Call</h3><span class="count" id="callNetLabel">simulated against live testnet</span></div>
             <div id="callBody"></div>
           </div>
         </div>
       </section>
 
       <section class="block" id="examples">
-        <div class="block-head"><h2>Start from an example</h2></div>
-        <p class="block-sub">One real, deployed contract and two standard interfaces from the official Soroban examples. Load one, then point it at any contract ID that implements the same interface.</p>
+        <div class="block-head"><h2>Real contracts, ready to call</h2></div>
+        <p class="block-sub">Every preset is a real contract deployed on Stellar — no demo contracts, no placeholders. Load one to browse its actual interface and simulate calls against the live network. Each address links to its page on Stellar Expert, so you can verify it yourself before you trust it here.</p>
         <div class="cards">
           <article class="ex-card">
-            <span class="badge badge-green" style="align-self:flex-start">Live on testnet</span>
-            <h3>XLM token contract</h3>
-            <p>The Stellar Asset Contract for native XLM on testnet — a full SEP-41 token with balances, allowances, transfers, mint and clawback. Real contract, real state, safe to explore.</p>
-            <span class="cid">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</span>
-            <button class="btn btn-primary" type="button" data-load-example="token">Load in workspace</button>
+            <span class="badge badge-green" style="align-self:flex-start">Live · testnet + mainnet</span>
+            <h3>XLM Stellar Asset Contract</h3>
+            <p>The built-in Soroban contract for native XLM — the SEP-41 face of the network’s own asset, with the SAC admin functions (mint, clawback, set_authorized) on top. Read any account’s real XLM balance exactly as the contract sees it.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Testnet</span><span class="cid">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</span> <a href="https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA</span> <a href="https://stellar.expert/explorer/public/contract/CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="xlm" data-net="testnet">Load testnet</button>
+              <button class="btn" type="button" data-preset="xlm" data-net="mainnet">Load mainnet</button>
+            </div>
           </article>
           <article class="ex-card">
-            <span class="badge badge-accent" style="align-self:flex-start">Interface preset</span>
-            <h3>Hello World</h3>
-            <p>The first contract in the Soroban docs: one function, <span class="mono">hello(to)</span>, that returns a greeting vector. Deploy it yourself in minutes, paste your contract ID, and call it here.</p>
-            <span class="cid">Interface: hello(String) → Vec&lt;String&gt;</span>
-            <button class="btn" type="button" data-load-example="hello">Load interface</button>
+            <span class="badge badge-green" style="align-self:flex-start">Live · testnet + mainnet</span>
+            <h3>USDC Stellar Asset Contract</h3>
+            <p>Circle’s USDC as a Soroban contract — the same SEP-41 + SAC interface over the real dollar token. The mainnet contract tracks real USDC balances; simulations are read-only, so exploring it costs nothing and risks nothing.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Testnet</span><span class="cid">CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA</span> <a href="https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75</span> <a href="https://stellar.expert/explorer/public/contract/CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="usdc" data-net="testnet">Load testnet</button>
+              <button class="btn" type="button" data-preset="usdc" data-net="mainnet">Load mainnet</button>
+            </div>
           </article>
           <article class="ex-card">
-            <span class="badge badge-accent" style="align-self:flex-start">Interface preset</span>
-            <h3>Increment counter</h3>
-            <p>The classic state example: <span class="mono">increment()</span> bumps a persistent counter and returns the new value. A good first write call — simulate it here, then submit it for real with the CLI command provided.</p>
-            <span class="cid">Interface: increment() → u32</span>
-            <button class="btn" type="button" data-load-example="counter">Load interface</button>
+            <span class="badge badge-green" style="align-self:flex-start">Live · mainnet + testnet</span>
+            <h3>Soroswap Router</h3>
+            <p>The swap and liquidity router for Soroswap, Stellar’s Uniswap-style AMM. Quote real prices with <span class="mono">get_amounts_out</span> against live pool reserves, or simulate a full swap end-to-end before signing anything.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH</span> <a href="https://stellar.expert/explorer/public/contract/CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+              <div class="cid-line"><span class="cid-net">Testnet</span><span class="cid">CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD</span> <a href="https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="router" data-net="mainnet">Load mainnet</button>
+              <button class="btn" type="button" data-preset="router" data-net="testnet">Load testnet</button>
+            </div>
+          </article>
+          <article class="ex-card">
+            <span class="badge badge-green" style="align-self:flex-start">Live · mainnet</span>
+            <h3>Soroswap Factory</h3>
+            <p>Creates and tracks every Soroswap liquidity pair on mainnet. Look up the pair contract for any two tokens with <span class="mono">get_pair</span>, or count how many pairs the DEX runs with <span class="mono">all_pairs_length</span>.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2</span> <a href="https://stellar.expert/explorer/public/contract/CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="factory" data-net="mainnet">Load in workspace</button>
+            </div>
+          </article>
+          <article class="ex-card">
+            <span class="badge badge-green" style="align-self:flex-start">Live · mainnet</span>
+            <h3>Blend BLND token</h3>
+            <p>The Blend protocol’s BLND token as a deployed Soroban contract on mainnet, with the standard SEP-41 interface — name, symbol, decimals, balances, allowances and transfers, all readable live.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CD25MNVTZDL4Y3XBCPCJXGXATV5WUHHOWMYFF4YBEGU5FCPGMYTVG5JY</span> <a href="https://stellar.expert/explorer/public/contract/CD25MNVTZDL4Y3XBCPCJXGXATV5WUHHOWMYFF4YBEGU5FCPGMYTVG5JY" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="blnd" data-net="mainnet">Load in workspace</button>
+            </div>
+          </article>
+          <article class="ex-card">
+            <span class="badge badge-green" style="align-self:flex-start">Live · mainnet</span>
+            <h3>Blend v2 Fixed lending pool</h3>
+            <p>A live Blend v2 Fixed lending pool on mainnet. Read its config, reserve list and any account’s supply and borrow positions — or build a <span class="mono">submit</span> call (supply, borrow, repay, withdraw) and simulate it before signing.</p>
+            <div class="cid-block">
+              <div class="cid-line"><span class="cid-net">Mainnet</span><span class="cid">CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD</span> <a href="https://stellar.expert/explorer/public/contract/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD" target="_blank" rel="noopener">Stellar Expert ↗</a></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-preset="blendpool" data-net="mainnet">Load in workspace</button>
+            </div>
           </article>
         </div>
       </section>
@@ -412,27 +503,27 @@
           <div class="step">
             <div class="n">01</div>
             <h3>Paste a contract ID</h3>
-            <p>The playground asks the Soroban RPC for the contract’s instance ledger entry. If it comes back, the contract is really deployed on testnet — and you get its Wasm hash as proof.</p>
+            <p>The playground asks the Soroban RPC for the contract’s instance ledger entry on the network you picked. If it comes back, the contract is really deployed there — and you get its Wasm hash as proof.</p>
           </div>
           <div class="step">
             <div class="n">02</div>
             <h3>Pick a function, fill the args</h3>
-            <p>Functions come from the contract’s known interface. Arguments are converted to Soroban values (ScVal) in your browser with the official Stellar SDK, exactly as a real call would encode them.</p>
+            <p>Functions come from the contract’s real interface — SEP-41 for the token contracts, the Soroswap core interface for the router and factory, the Blend v2 pool interface for the lending pool. Arguments are converted to Soroban values (ScVal) in your browser with the official Stellar SDK, exactly as a real call would encode them.</p>
           </div>
           <div class="step">
             <div class="n">03</div>
             <h3>Simulate against the live network</h3>
-            <p>The RPC dry-runs the call against current testnet state and returns the real result, the fee estimate and any authorizations it would need. Nothing is submitted and nothing is spent.</p>
+            <p>The RPC dry-runs the call against current on-chain state and returns the real result, the fee estimate and any authorizations it would need. Nothing is submitted and nothing is spent — on testnet or mainnet.</p>
           </div>
         </div>
         <div class="rw-grid">
           <div class="rw-card">
             <h3>Read calls <span class="badge badge-green">Free · no wallet</span></h3>
-            <p>Functions like <span class="mono">balance</span>, <span class="mono">name</span> and <span class="mono">hello</span> only read state. Simulation gives you the exact answer the contract would return on-chain, so the playground runs them end-to-end.</p>
+            <p>Functions like <span class="mono">balance</span>, <span class="mono">get_pair</span> and <span class="mono">get_amounts_out</span> only read state. Simulation gives you the exact answer the contract would return on-chain, so the playground runs them end-to-end.</p>
           </div>
           <div class="rw-card">
             <h3>Write calls <span class="badge badge-gold">Simulate here · sign with a wallet</span></h3>
-            <p>Functions like <span class="mono">transfer</span> or <span class="mono">increment</span> change state, so submitting one needs a signature from the account that owns the funds. Simulate it here first, then use the generated <span class="mono">stellar contract invoke</span> command to sign and submit it for real.</p>
+            <p>Functions like <span class="mono">transfer</span>, <span class="mono">swap_exact_tokens_for_tokens</span> or Blend’s <span class="mono">submit</span> change state, so submitting one needs a signature from the account that owns the funds. Simulate it here first, then use the generated <span class="mono">stellar contract invoke</span> command to sign and submit it for real.</p>
           </div>
         </div>
       </section>
@@ -441,7 +532,7 @@
         <div class="block-head"><h2>Questions</h2></div>
         <details>
           <summary>Is this really live, or a mock?</summary>
-          <p>Live. The ledger number at the top is fetched from the public Soroban testnet RPC when the page loads, the contract check reads the contract’s actual ledger entry, and simulations are executed by the RPC against current testnet state. If the network can’t be reached from your browser, the page says so and falls back to showing the exact CLI command for the call instead.</p>
+          <p>Live. The ledger number at the top is fetched from the public Soroban RPC when the page loads, the contract check reads the contract’s actual ledger entry, and simulations are executed by the RPC against current on-chain state — on mainnet as well as testnet. Every preset contract is a real deployment whose address you can verify on Stellar Expert from the card itself. If the network can’t be reached from your browser, the page says so and falls back to showing the exact CLI command for the call instead.</p>
         </details>
         <details>
           <summary>Why can’t I just submit a transfer from here?</summary>
@@ -449,15 +540,15 @@
         </details>
         <details>
           <summary>Where do the function lists come from?</summary>
-          <p>For the built-in examples, from the published interfaces: SEP-41 for tokens, the SAC admin extensions, and the official Soroban example contracts. For a contract ID you paste, the playground verifies it on-chain and starts you with these standard interfaces — if the contract implements one, its read calls will simulate successfully; if it doesn’t, the RPC error tells you, and the explorer link shows the contract’s real spec.</p>
+          <p>From the published interfaces of the actual contracts: SEP-41, with the SAC admin extensions, for the Stellar Asset Contracts; the SEP-41 spec for the BLND token; the Soroswap core contracts for the router and factory; and the Blend v2 pool contract for the lending pool. For a contract ID you paste yourself, the playground verifies it on-chain and lets you pick which known interface to browse it with — if the contract doesn’t implement a function, the RPC’s real error tells you.</p>
         </details>
         <details>
           <summary>Can I use this on mainnet?</summary>
-          <p>This playground is deliberately testnet-only: testnet XLM is free from the friendbot, so you can experiment without risking real funds. The same SDK calls work on mainnet by swapping the RPC URL and passphrase — the CLI commands shown for each call include the testnet flags so you can see exactly what would change.</p>
+          <p>Yes — use the Testnet / Mainnet toggle above the lookup box. The XLM and USDC asset contracts and the Soroswap Router exist on both networks; the Soroswap Factory, BLND token and Blend pool presets are mainnet deployments. Simulations are read-only and free on both networks, but mainnet assets are real: check every address twice before running a copied CLI command with a real key.</p>
         </details>
         <details>
           <summary>What is a Stellar Asset Contract (SAC)?</summary>
-          <p>Every classic Stellar asset gets a Soroban twin: a built-in contract that exposes the asset through the SEP-41 token interface. The XLM contract featured here is the testnet SAC for native XLM, which is why it has token functions like <span class="mono">balance</span> and <span class="mono">transfer</span> plus admin functions like <span class="mono">mint</span> and <span class="mono">clawback</span>.</p>
+          <p>Every classic Stellar asset gets a Soroban twin: a built-in contract that exposes the asset through the SEP-41 token interface. The XLM and USDC contracts featured here are SACs, which is why they have token functions like <span class="mono">balance</span> and <span class="mono">transfer</span> plus admin functions like <span class="mono">mint</span> and <span class="mono">clawback</span>.</p>
         </details>
       </section>
     </main>
@@ -467,71 +558,155 @@
         <span class="wordmark"><span class="dot" aria-hidden="true"></span>Soroban Playground</span>
         <div class="links">
           <a href="https://developers.stellar.org/docs/build/smart-contracts" target="_blank" rel="noopener">Soroban docs ↗</a>
-          <a href="https://soroban-testnet.stellar.org" target="_blank" rel="noopener">Testnet RPC ↗</a>
-          <a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener">Stellar Expert ↗</a>
+          <a href="https://stellar.expert/explorer/public" target="_blank" rel="noopener">Stellar Expert ↗</a>
           <a href="https://friendbot.stellar.org" target="_blank" rel="noopener">Friendbot ↗</a>
         </div>
-        <p class="fine">Testnet only — assets here have no value. Contract data and simulation results come from the public Soroban RPC at page-load and call time; nothing is stored or sent anywhere else.</p>
+        <p class="fine">Simulations are read-only and run against the public Soroban RPC at page-load and call time; nothing is stored or sent anywhere else. Mainnet contracts hold real assets — explore freely, but sign nothing you haven’t checked.</p>
       </div>
     </footer>
 
     <script>
     (function () {
       'use strict';
-      var RPC_URL = 'https://soroban-testnet.stellar.org';
-      var PASSPHRASE = 'Test SDF Network ; September 2015';
-      var SAC_XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
-      // Well-formed source used only as the simulation origin; read simulations
-      // don't spend or sign anything. (Testnet root account.)
-      var SIM_SOURCE = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
+
+      var NETWORKS = {
+        testnet: {
+          label: 'Testnet',
+          rpc: 'https://soroban-testnet.stellar.org',
+          host: 'soroban-testnet.stellar.org',
+          passphrase: 'Test SDF Network ; September 2015',
+          explorerNet: 'testnet',
+          // Well-formed source used only as the simulation origin; read
+          // simulations don't spend or sign anything. (Testnet root account.)
+          simSource: 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7'
+        },
+        mainnet: {
+          label: 'Mainnet',
+          rpc: 'https://soroban.stellar.org',
+          host: 'soroban.stellar.org',
+          passphrase: 'Public Global Stellar Network ; September 2015',
+          explorerNet: 'public',
+          // Simulation origin only — never signs anything. (Circle's USDC
+          // issuer account, a well-known funded mainnet account.)
+          simSource: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
+        }
+      };
+
+      var SEP41 = [
+        { name: 'name', desc: 'Full name of the token.', args: [], returns: 'String', kind: 'read' },
+        { name: 'symbol', desc: 'Short ticker symbol of the token.', args: [], returns: 'String', kind: 'read' },
+        { name: 'decimals', desc: 'Number of decimal places the token uses.', args: [], returns: 'u32', kind: 'read' },
+        { name: 'balance', desc: 'Balance of an account or contract, in the token’s smallest unit (7 decimals — 1 token = 10,000,000).', args: [{ name: 'id', type: 'Address', hint: 'Account (G…) or contract (C…) to check' }], returns: 'i128', kind: 'read' },
+        { name: 'allowance', desc: 'Amount a spender is still allowed to draw from an owner.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }], returns: 'i128', kind: 'read' },
+        { name: 'transfer', desc: 'Move tokens from one address to another. Requires auth from the sender.', args: [{ name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128', hint: 'In the token’s smallest unit — 1 token = 10000000' }], returns: '()', kind: 'write' },
+        { name: 'transfer_from', desc: 'Move tokens using an allowance. Requires auth from the spender.', args: [{ name: 'spender', type: 'Address' }, { name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+        { name: 'approve', desc: 'Approve a spender to draw up to an amount until an expiration ledger.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }, { name: 'amount', type: 'i128' }, { name: 'expiration_ledger', type: 'u32' }], returns: '()', kind: 'write' },
+        { name: 'burn', desc: 'Destroy tokens held by an address. Requires its auth.', args: [{ name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+        { name: 'burn_from', desc: 'Destroy tokens using an allowance. Requires auth from the spender.', args: [{ name: 'spender', type: 'Address' }, { name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' }
+      ];
 
       var INTERFACES = {
-        token: {
+        sac: {
           label: 'SEP-41 token + SAC admin',
-          contractName: 'XLM Stellar Asset Contract',
-          functions: [
-            { name: 'name', desc: 'Full name of the token.', args: [], returns: 'String', kind: 'read' },
-            { name: 'symbol', desc: 'Short ticker symbol of the token.', args: [], returns: 'String', kind: 'read' },
-            { name: 'decimals', desc: 'Number of decimal places the token uses.', args: [], returns: 'u32', kind: 'read' },
-            { name: 'balance', desc: 'Balance of an account or contract, in stroops (1 XLM = 10,000,000).', args: [{ name: 'id', type: 'Address', hint: 'Account (G…) or contract (C…) to check' }], returns: 'i128', kind: 'read' },
-            { name: 'allowance', desc: 'Amount a spender is still allowed to draw from an owner.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }], returns: 'i128', kind: 'read' },
+          contractName: 'Stellar Asset Contract',
+          functions: SEP41.slice(0, 5).concat([
             { name: 'authorized', desc: 'Whether an account is authorized to hold this asset (SAC).', args: [{ name: 'id', type: 'Address' }], returns: 'bool', kind: 'read' },
-            { name: 'admin', desc: 'The admin account of this asset contract (SAC).', args: [], returns: 'Address', kind: 'read' },
-            { name: 'transfer', desc: 'Move tokens from one address to another. Requires auth from the sender.', args: [{ name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128', hint: 'In stroops — 1 XLM = 10000000' }], returns: '()', kind: 'write' },
-            { name: 'transfer_from', desc: 'Move tokens using an allowance. Requires auth from the spender.', args: [{ name: 'spender', type: 'Address' }, { name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
-            { name: 'approve', desc: 'Approve a spender to draw up to an amount until an expiration ledger.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }, { name: 'amount', type: 'i128' }, { name: 'expiration_ledger', type: 'u32' }], returns: '()', kind: 'write' },
-            { name: 'burn', desc: 'Destroy tokens held by an address. Requires its auth.', args: [{ name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+            { name: 'admin', desc: 'The admin account of this asset contract (SAC).', args: [], returns: 'Address', kind: 'read' }
+          ], SEP41.slice(5), [
             { name: 'mint', desc: 'Create new tokens for an address. Admin only (SAC).', args: [{ name: 'to', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
             { name: 'clawback', desc: 'Remove tokens from an address. Admin only, asset must allow clawback (SAC).', args: [{ name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
-            { name: 'set_admin', desc: 'Hand admin rights to a new address. Current admin only (SAC).', args: [{ name: 'new_admin', type: 'Address' }], returns: '()', kind: 'write' }
+            { name: 'set_admin', desc: 'Hand admin rights to a new address. Current admin only (SAC).', args: [{ name: 'new_admin', type: 'Address' }], returns: '()', kind: 'write' },
+            { name: 'set_authorized', desc: 'Authorize or deauthorize an account to hold this asset. Admin only (SAC).', args: [{ name: 'id', type: 'Address' }, { name: 'authorize', type: 'bool' }], returns: '()', kind: 'write' }
+          ])
+        },
+        sep41: {
+          label: 'SEP-41 token',
+          contractName: 'SEP-41 token contract',
+          functions: SEP41
+        },
+        router: {
+          label: 'Soroswap Router',
+          contractName: 'Soroswap Router',
+          functions: [
+            { name: 'get_amounts_out', desc: 'Quote a swap: given an input amount and a token path, returns the amounts at each hop using live pool reserves. The last value is what you would receive.', args: [{ name: 'amount_in', type: 'i128', hint: 'In the input token’s smallest unit' }, { name: 'path', type: 'Vec<Address>', hint: 'Comma-separated token contract addresses — first is the token in, last is the token out' }], returns: 'Vec<i128>', kind: 'read' },
+            { name: 'get_amounts_in', desc: 'Quote a swap backwards: given the exact output amount wanted and a token path, returns the amounts needed at each hop. The first value is what you would pay.', args: [{ name: 'amount_out', type: 'i128' }, { name: 'path', type: 'Vec<Address>', hint: 'Comma-separated token contract addresses — first is the token in, last is the token out' }], returns: 'Vec<i128>', kind: 'read' },
+            { name: 'get_amount_out', desc: 'Price one hop from raw reserves: output for a given input, including the 0.3% LP fee.', args: [{ name: 'amount_in', type: 'i128' }, { name: 'reserve_in', type: 'i128' }, { name: 'reserve_out', type: 'i128' }], returns: 'i128', kind: 'read' },
+            { name: 'get_amount_in', desc: 'Price one hop from raw reserves: input required for a given output, including the 0.3% LP fee.', args: [{ name: 'amount_out', type: 'i128' }, { name: 'reserve_in', type: 'i128' }, { name: 'reserve_out', type: 'i128' }], returns: 'i128', kind: 'read' },
+            { name: 'quote', desc: 'Equivalent amount of the other asset for given reserves, ignoring fees.', args: [{ name: 'amount_a', type: 'i128' }, { name: 'reserve_a', type: 'i128' }, { name: 'reserve_b', type: 'i128' }], returns: 'i128', kind: 'read' },
+            { name: 'swap_exact_tokens_for_tokens', desc: 'Swap an exact input amount along a path for as much output as possible, at or above a minimum. Requires auth from the sender.', args: [{ name: 'amount_in', type: 'i128' }, { name: 'amount_out_min', type: 'i128' }, { name: 'path', type: 'Vec<Address>', hint: 'Comma-separated token contract addresses' }, { name: 'to', type: 'Address' }, { name: 'deadline', type: 'u64', hint: 'Unix timestamp — the swap fails after this time' }], returns: 'Vec<i128>', kind: 'write' },
+            { name: 'swap_tokens_for_exact_tokens', desc: 'Swap along a path for an exact output amount, paying at most a maximum input. Requires auth from the sender.', args: [{ name: 'amount_out', type: 'i128' }, { name: 'amount_in_max', type: 'i128' }, { name: 'path', type: 'Vec<Address>', hint: 'Comma-separated token contract addresses' }, { name: 'to', type: 'Address' }, { name: 'deadline', type: 'u64', hint: 'Unix timestamp — the swap fails after this time' }], returns: 'Vec<i128>', kind: 'write' },
+            { name: 'add_liquidity', desc: 'Deposit a token pair into its pool and receive LP shares. Returns (amount_a, amount_b, liquidity). Requires auth from the provider.', args: [{ name: 'token_a', type: 'Address' }, { name: 'token_b', type: 'Address' }, { name: 'amount_a_desired', type: 'i128' }, { name: 'amount_b_desired', type: 'i128' }, { name: 'amount_a_min', type: 'i128' }, { name: 'amount_b_min', type: 'i128' }, { name: 'to', type: 'Address' }, { name: 'deadline', type: 'u64', hint: 'Unix timestamp' }], returns: '(i128, i128, i128)', kind: 'write' },
+            { name: 'remove_liquidity', desc: 'Burn LP shares and withdraw both tokens from a pool. Returns (amount_a, amount_b). Requires auth from the share holder.', args: [{ name: 'token_a', type: 'Address' }, { name: 'token_b', type: 'Address' }, { name: 'liquidity', type: 'i128', hint: 'LP shares to burn, in the pair token’s smallest unit' }, { name: 'amount_a_min', type: 'i128' }, { name: 'amount_b_min', type: 'i128' }, { name: 'to', type: 'Address' }, { name: 'deadline', type: 'u64', hint: 'Unix timestamp' }], returns: '(i128, i128)', kind: 'write' }
           ]
         },
-        hello: {
-          label: 'Soroban example · hello_world',
-          contractName: 'Hello World (your deployment)',
+        factory: {
+          label: 'Soroswap Factory',
+          contractName: 'Soroswap Factory',
           functions: [
-            { name: 'hello', desc: 'Returns a two-element vector: “Hello” and the name you passed in.', args: [{ name: 'to', type: 'String', hint: 'Any name, e.g. World' }], returns: 'Vec<String>', kind: 'read' }
+            { name: 'get_pair', desc: 'The pair (pool) contract address for two tokens, in either order.', args: [{ name: 'token_a', type: 'Address' }, { name: 'token_b', type: 'Address' }], returns: 'Address', kind: 'read' },
+            { name: 'all_pairs_length', desc: 'How many pairs this factory has created.', args: [], returns: 'u32', kind: 'read' },
+            { name: 'fee_to', desc: 'The account that receives the protocol fee share, if fee collection is on.', args: [], returns: 'Address', kind: 'read' },
+            { name: 'fee_to_setter', desc: 'The admin account allowed to change the fee settings.', args: [], returns: 'Address', kind: 'read' },
+            { name: 'create_pair', desc: 'Deploy a new pair contract for two tokens and return its address. Permissionless — but the pair must not already exist.', args: [{ name: 'token_a', type: 'Address' }, { name: 'token_b', type: 'Address' }], returns: 'Address', kind: 'write' },
+            { name: 'set_fee_to', desc: 'Set the account that receives the protocol fee share. Fee-to-setter only.', args: [{ name: 'new_fee_to', type: 'Address' }], returns: '()', kind: 'write' },
+            { name: 'set_fee_to_setter', desc: 'Hand the fee-admin role to a new account. Current fee-to-setter only.', args: [{ name: 'new_setter', type: 'Address' }], returns: '()', kind: 'write' }
           ]
         },
-        counter: {
-          label: 'Soroban example · increment',
-          contractName: 'Increment counter (your deployment)',
+        'blend-pool': {
+          label: 'Blend v2 pool',
+          contractName: 'Blend v2 lending pool',
           functions: [
-            { name: 'increment', desc: 'Adds one to the persistent counter and returns the new value. Changes state, so a real submission needs a signature — simulation shows the value it would return.', args: [], returns: 'u32', kind: 'write' }
+            { name: 'get_admin', desc: 'The admin account of this lending pool.', args: [], returns: 'Address', kind: 'read' },
+            { name: 'get_config', desc: 'The pool’s configuration — oracle, backstop, status and limits — as a struct.', args: [], returns: 'PoolConfig', kind: 'read' },
+            { name: 'get_reserve_list', desc: 'Every asset (token contract) this pool lends and accepts as collateral.', args: [], returns: 'Vec<Address>', kind: 'read' },
+            { name: 'get_reserve', desc: 'Full reserve data for one asset — rates, indexes, supply and borrow totals — as a struct.', args: [{ name: 'asset', type: 'Address', hint: 'Token contract address, e.g. from get_reserve_list' }], returns: 'Reserve', kind: 'read' },
+            { name: 'get_positions', desc: 'An account’s positions in this pool — liabilities, collateral and supply amounts by reserve index — as a struct.', args: [{ name: 'account', type: 'Address', hint: 'Account (G…) or contract (C…) to inspect' }], returns: 'Positions', kind: 'read' },
+            { name: 'submit', desc: 'The pool’s single entry point for lending actions: each request supplies, withdraws, borrows or repays one reserve. Requires auth from “from”.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address', hint: 'Usually the same as “from”' }, { name: 'to', type: 'Address', hint: 'Usually the same as “from”' }, { name: 'requests', type: 'Vec<Request>', hint: 'JSON array of requests. request_type: 0 supply · 1 withdraw · 2 supply collateral · 3 withdraw collateral · 4 borrow · 5 repay. Amounts in the asset’s smallest unit.' }], returns: 'i128', kind: 'write' },
+            { name: 'claim', desc: 'Claim BLND emissions earned by an account for the given reserve token indexes.', args: [{ name: 'from', type: 'Address' }, { name: 'reserve_token_ids', type: 'Vec<u32>', hint: 'Comma-separated reserve indexes, e.g. 0, 1' }, { name: 'to', type: 'Address' }], returns: 'i128', kind: 'write' },
+            { name: 'set_admin', desc: 'Hand pool admin rights to a new account. Current admin only.', args: [{ name: 'new_admin', type: 'Address' }], returns: '()', kind: 'write' }
           ]
         }
       };
 
+      /* Real deployed contracts — the only presets this page ships. */
+      var PRESETS = {
+        xlm: { name: 'XLM Stellar Asset Contract', ifaceKey: 'sac', ids: {
+          testnet: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+          mainnet: 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA' } },
+        usdc: { name: 'USDC Stellar Asset Contract', ifaceKey: 'sac', ids: {
+          testnet: 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
+          mainnet: 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75' } },
+        router: { name: 'Soroswap Router', ifaceKey: 'router', ids: {
+          mainnet: 'CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH',
+          testnet: 'CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD' } },
+        factory: { name: 'Soroswap Factory', ifaceKey: 'factory', ids: {
+          mainnet: 'CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2' } },
+        blnd: { name: 'Blend BLND token', ifaceKey: 'sep41', ids: {
+          mainnet: 'CD25MNVTZDL4Y3XBCPCJXGXATV5WUHHOWMYFF4YBEGU5FCPGMYTVG5JY' } },
+        blendpool: { name: 'Blend v2 Fixed lending pool', ifaceKey: 'blend-pool', ids: {
+          mainnet: 'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD' } }
+      };
+      var ADDR_INDEX = {};
+      Object.keys(PRESETS).forEach(function (k) {
+        Object.keys(PRESETS[k].ids).forEach(function (n) {
+          ADDR_INDEX[PRESETS[k].ids[n]] = { presetKey: k, network: n };
+        });
+      });
+
       var state = {
-        contractId: SAC_XLM,
-        ifaceKey: 'token',
+        network: 'testnet',
+        contractId: PRESETS.xlm.ids.testnet,
+        ifaceKey: 'sac',
+        customName: 'XLM Stellar Asset Contract',
         verified: false,
+        checkedMissing: false,
         wasmHash: null,
         selected: null,
         sims: 0
       };
 
       function $(id) { return document.getElementById(id); }
+      function net() { return NETWORKS[state.network]; }
       function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
           return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -541,7 +716,7 @@
 
       /* ---------- live network status (plain JSON-RPC, no SDK needed) ---------- */
       function rpcCall(method, params) {
-        return fetch(RPC_URL, {
+        return fetch(net().rpc, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params || {} })
@@ -556,14 +731,15 @@
 
       function refreshNetwork() {
         var pill = $('netPill');
+        var label = net().label;
         rpcCall('getHealth').then(function (h) {
           $('statHealth').textContent = h.status || 'healthy';
           pill.classList.add('ok'); pill.classList.remove('bad');
-          $('netPillText').textContent = 'Testnet · live';
+          $('netPillText').textContent = label + ' · live';
         }).catch(function () {
           $('statHealth').textContent = 'unreachable';
-          pill.classList.add('bad');
-          $('netPillText').textContent = 'Testnet · RPC unreachable';
+          pill.classList.add('bad'); pill.classList.remove('ok');
+          $('netPillText').textContent = label + ' · RPC unreachable';
           $('statLedgerSub').textContent = 'could not reach the RPC from this browser';
         });
         rpcCall('getLatestLedger').then(function (l) {
@@ -584,7 +760,7 @@
           });
         }
         var S = window.StellarSdk;
-        var server = new S.rpc.Server(RPC_URL);
+        var server = new S.rpc.Server(net().rpc);
         var key = S.xdr.LedgerKey.contractData(new S.xdr.LedgerKeyContractData({
           contract: new S.Contract(id).address(),
           key: S.xdr.ScVal.scvLedgerKeyContractInstance(),
@@ -605,29 +781,37 @@
       }
 
       /* ---------- rendering: contract card + function list ---------- */
+      function explorerUrl(id) {
+        return 'https://stellar.expert/explorer/' + net().explorerNet + '/contract/' + id;
+      }
+
       function renderContractCard() {
         $('contractIdShown').textContent = state.contractId;
         var iface = INTERFACES[state.ifaceKey];
         $('metaName').textContent = state.customName || iface.contractName;
+        $('metaNetwork').textContent = net().label;
         $('metaIface').textContent = iface.label;
         $('metaWasm').textContent = state.wasmHash ? shortHash(state.wasmHash) : '— run a lookup to fetch';
-        $('metaExplorer').href = 'https://stellar.expert/explorer/testnet/contract/' + state.contractId;
+        $('metaExplorer').href = explorerUrl(state.contractId);
+        $('callNetLabel').textContent = 'simulated against live ' + state.network;
         var badge = $('contractBadge');
         if (state.verified) {
           badge.className = 'badge badge-green';
-          badge.textContent = 'Verified on testnet · instance entry found';
+          badge.textContent = 'Verified on ' + state.network + ' · instance entry found';
         } else if (state.checkedMissing) {
           badge.className = 'badge badge-gold';
-          badge.textContent = 'Checked · no instance entry on testnet';
+          badge.textContent = 'Checked · no instance entry on ' + state.network;
         } else {
           badge.className = 'badge badge-gold';
-          badge.textContent = state.ifaceKey === 'token' ? 'Example loaded · not yet verified' : 'Interface preset · paste your contract ID above';
+          badge.textContent = 'Preset loaded · not yet verified';
         }
       }
 
       function renderFunctions() {
-        var fns = INTERFACES[state.ifaceKey].functions;
+        var iface = INTERFACES[state.ifaceKey];
+        var fns = iface.functions;
         $('fnCount').textContent = fns.length + (fns.length === 1 ? ' function' : ' functions');
+        if ($('ifaceSelect').value !== state.ifaceKey) $('ifaceSelect').value = state.ifaceKey;
         var html = '';
         fns.forEach(function (fn, i) {
           var sig = fn.name + '(' + fn.args.map(function (a) { return a.name + ': ' + a.type; }).join(', ') + ')';
@@ -652,11 +836,18 @@
 
       /* ---------- call panel ---------- */
       function cliArgValue(type, v) {
-        if (type === 'bool') return v === 'true' ? 'true' : 'false';
+        if (type === 'Vec<Address>') {
+          var parts = v.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          return "'[" + parts.map(function (p) { return '"' + p + '"'; }).join(',') + "]'";
+        }
+        if (type === 'Vec<u32>') {
+          var nums = v.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          return "'[" + nums.join(',') + "]'";
+        }
         return v;
       }
       function buildCli(fn, values) {
-        var parts = ['stellar contract invoke', '  --id ' + state.contractId, '  --source-account YOUR_SECRET_KEY', '  --network testnet', '  --', '  ' + fn.name];
+        var parts = ['stellar contract invoke', '  --id ' + state.contractId, '  --source-account YOUR_SECRET_KEY', '  --network ' + state.network, '  --', '  ' + fn.name];
         fn.args.forEach(function (a, i) {
           var v = values[i] !== '' && values[i] != null ? values[i] : ('<' + a.type + '>');
           parts.push('  --' + a.name + ' ' + cliArgValue(a.type, v));
@@ -681,8 +872,14 @@
           html += '<div class="field"><label for="arg' + i + '">' + esc(a.name) + '<span class="type">' + esc(a.type) + '</span></label>';
           if (a.type === 'bool') {
             html += '<select id="arg' + i + '" data-arg="' + i + '"><option value="true">true</option><option value="false">false</option></select>';
+          } else if (a.type === 'Vec<Request>') {
+            html += '<textarea id="arg' + i + '" data-arg="' + i + '" spellcheck="false" placeholder=\'[{"request_type": 2, "address": "C…", "amount": "10000000"}]\'></textarea>';
           } else {
-            var ph = a.type === 'Address' ? 'G… or C…' : a.type === 'String' ? 'Type a value…' : a.type === 'Symbol' ? 'e.g. XLM' : '0';
+            var ph = a.type === 'Address' ? 'G… or C…'
+              : a.type === 'Vec<Address>' ? 'C…, C…'
+              : a.type === 'Vec<u32>' ? '0, 1'
+              : a.type === 'String' ? 'Type a value…'
+              : a.type === 'Symbol' ? 'e.g. XLM' : '0';
             html += '<input id="arg' + i + '" data-arg="' + i + '" type="text" spellcheck="false" autocomplete="off" placeholder="' + ph + '" />';
           }
           if (a.hint) html += '<div class="hint">' + esc(a.hint) + '</div>';
@@ -717,7 +914,8 @@
       function updateCli() {
         if (state.selected == null) return;
         var fn = INTERFACES[state.ifaceKey].functions[state.selected];
-        $('cliPre').textContent = buildCli(fn, currentValues(fn));
+        var pre = $('cliPre');
+        if (pre) pre.textContent = buildCli(fn, currentValues(fn));
       }
 
       function showResult(label, text, ok) {
@@ -748,7 +946,25 @@
         }
       }
 
-      /* ---------- simulation ---------- */
+      /* ---------- argument encoding ---------- */
+      function requestScVal(S, r) {
+        if (!r || typeof r !== 'object') throw new Error('each request must be a JSON object');
+        var entries = [
+          new S.xdr.ScMapEntry({
+            key: S.xdr.ScVal.scvSymbol('address'),
+            val: S.Address.fromString(String(r.address)).toScVal()
+          }),
+          new S.xdr.ScMapEntry({
+            key: S.xdr.ScVal.scvSymbol('amount'),
+            val: S.nativeToScVal(BigInt(r.amount), { type: 'i128' })
+          }),
+          new S.xdr.ScMapEntry({
+            key: S.xdr.ScVal.scvSymbol('request_type'),
+            val: S.xdr.ScVal.scvU32(Number(r.request_type))
+          })
+        ];
+        return S.xdr.ScVal.scvMap(entries);
+      }
       function toScVal(S, type, raw) {
         switch (type) {
           case 'Address': return S.Address.fromString(raw).toScVal();
@@ -759,6 +975,19 @@
           case 'bool': return S.nativeToScVal(raw === 'true', { type: 'bool' });
           case 'Symbol': return S.nativeToScVal(raw, { type: 'symbol' });
           case 'String': return S.nativeToScVal(raw, { type: 'string' });
+          case 'Vec<Address>':
+            return S.xdr.ScVal.scvVec(raw.split(',').map(function (s) {
+              return S.Address.fromString(s.trim()).toScVal();
+            }));
+          case 'Vec<u32>':
+            return S.xdr.ScVal.scvVec(raw.split(',').map(function (s) {
+              return S.xdr.ScVal.scvU32(parseInt(s.trim(), 10));
+            }));
+          case 'Vec<Request>': {
+            var parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) throw new Error('requests must be a JSON array');
+            return S.xdr.ScVal.scvVec(parsed.map(function (r) { return requestScVal(S, r); }));
+          }
           default: return S.nativeToScVal(raw, { type: 'string' });
         }
       }
@@ -778,6 +1007,7 @@
         return String(v);
       }
 
+      /* ---------- simulation ---------- */
       function runSimulation(fn) {
         var values = currentValues(fn);
         for (var i = 0; i < fn.args.length; i++) {
@@ -788,13 +1018,13 @@
         }
         var btn = $('simBtn');
         btn.disabled = true; btn.textContent = 'Simulating…';
-        showResult('Simulating', 'Sending simulateTransaction to ' + RPC_URL + ' …', true);
+        showResult('Simulating', 'Sending simulateTransaction to ' + net().rpc + ' …', true);
 
         function finish() { btn.disabled = false; btn.textContent = 'Simulate call'; }
 
         if (!sdkReady()) {
           showResult('SDK unavailable',
-            'The Stellar SDK could not be loaded in this browser, so the call can’t be simulated here.\n\nRun it with the Stellar CLI command shown below instead — it performs the same call against testnet.', false);
+            'The Stellar SDK could not be loaded in this browser, so the call can’t be simulated here.\n\nRun it with the Stellar CLI command shown below instead — it performs the same call against ' + state.network + '.', false);
           finish(); return;
         }
         var S = window.StellarSdk;
@@ -806,10 +1036,10 @@
           finish(); return;
         }
         try {
-          var server = new S.rpc.Server(RPC_URL);
-          var source = new S.Account(SIM_SOURCE, '0');
+          var server = new S.rpc.Server(net().rpc);
+          var source = new S.Account(net().simSource, '0');
           var contract = new S.Contract(state.contractId);
-          var tx = new S.TransactionBuilder(source, { fee: '100', networkPassphrase: PASSPHRASE })
+          var tx = new S.TransactionBuilder(source, { fee: '100', networkPassphrase: net().passphrase })
             .addOperation(contract.call.apply(contract, [fn.name].concat(scVals)))
             .setTimeout(60)
             .build();
@@ -817,7 +1047,7 @@
             state.sims += 1; $('statSims').textContent = state.sims;
             if (S.rpc.Api.isSimulationError(sim)) {
               showResult('Simulation error — the contract rejected the call',
-                String(sim.error) + '\n\nThis is the real answer from testnet: the arguments may be wrong, the account may not be authorized, or this contract may not implement “' + fn.name + '”.', false);
+                String(sim.error) + '\n\nThis is the real answer from ' + state.network + ': the arguments may be wrong, the account may not be authorized, or this contract may not implement “' + fn.name + '”.', false);
             } else if (S.rpc.Api.isSimulationSuccess(sim)) {
               var out = '';
               try { out = formatNative(S.scValToNative(sim.result.retval)); }
@@ -827,7 +1057,7 @@
               if (fn.kind === 'write' && sim.result && sim.result.auth && sim.result.auth.length) {
                 extra += '\nAuthorizations required to submit for real: ' + sim.result.auth.length;
               }
-              showResult('Simulation succeeded · live testnet result', out + extra, true);
+              showResult('Simulation succeeded · live ' + state.network + ' result', out + extra, true);
             } else {
               showResult('Simulation needs restore', 'The RPC reports this call needs archived state restored before it can run. Try a read on a recently-used contract, or run the CLI command below.', false);
             }
@@ -842,6 +1072,32 @@
         }
       }
 
+      /* ---------- network switching ---------- */
+      function applyNetwork(n) {
+        state.network = n;
+        state.verified = false; state.checkedMissing = false; state.wasmHash = null;
+        $('netTestnet').classList.toggle('active', n === 'testnet');
+        $('netMainnet').classList.toggle('active', n === 'mainnet');
+        $('statNetwork').textContent = net().label;
+        $('statNetworkSub').textContent = net().host;
+        $('rpcHost').textContent = net().host;
+        $('mainnetNote').hidden = n !== 'mainnet';
+        $('friendbotChip').style.display = n === 'mainnet' ? 'none' : '';
+        $('netPillText').textContent = net().label + ' · connecting…';
+        $('netPill').classList.remove('ok', 'bad');
+        $('statLedger').textContent = '—';
+        $('statLedgerSub').textContent = 'fetching from RPC…';
+        renderContractCard();
+        updateCli();
+        refreshNetwork();
+      }
+
+      function setNetwork(n) {
+        if (n === state.network) return;
+        applyNetwork(n);
+        doLookup(state.contractId, { keepIface: true, keepNetwork: true });
+      }
+
       /* ---------- lookup ---------- */
       function setStatus(msg, kind) {
         var el = $('lookupStatus');
@@ -852,29 +1108,36 @@
 
       function doLookup(id, opts) {
         opts = opts || {};
+        var known = ADDR_INDEX[id];
+        if (opts.network && opts.network !== state.network) applyNetwork(opts.network);
+        else if (!opts.network && known && known.network !== state.network && !opts.keepNetwork) applyNetwork(known.network);
         state.contractId = id;
         state.verified = false; state.checkedMissing = false; state.wasmHash = null;
         if (opts.ifaceKey) state.ifaceKey = opts.ifaceKey;
-        if (opts.name) state.customName = opts.name; else state.customName = null;
-        if (id === SAC_XLM && !opts.ifaceKey) state.ifaceKey = 'token';
+        else if (known && !opts.keepIface) state.ifaceKey = PRESETS[known.presetKey].ifaceKey;
+        if (opts.name) state.customName = opts.name;
+        else if (known && !opts.keepIface) state.customName = PRESETS[known.presetKey].name;
+        else if (!opts.keepIface) state.customName = null;
         renderContractCard(); renderFunctions();
         if (state.selected != null && INTERFACES[state.ifaceKey].functions[state.selected]) {
           selectFunction(state.selected);
         } else if (INTERFACES[state.ifaceKey].functions.length) {
           selectFunction(0);
         }
-        $('workspaceSub').textContent = 'Contract ' + id.slice(0, 8) + '…' + id.slice(-6) + ' · interface: ' + INTERFACES[state.ifaceKey].label;
+        $('workspaceSub').textContent = (state.customName ? state.customName + ' · ' : 'Contract ') +
+          id.slice(0, 8) + '…' + id.slice(-6) + ' on ' + state.network +
+          ' · interface: ' + INTERFACES[state.ifaceKey].label;
         var btn = $('lookupBtn');
-        btn.disabled = true; btn.textContent = 'Checking testnet…';
-        setStatus('Asking the Soroban RPC whether this contract exists on testnet…', '');
+        btn.disabled = true; btn.textContent = 'Checking ' + state.network + '…';
+        setStatus('Asking the Soroban RPC whether this contract exists on ' + state.network + '…', '');
         verifyContract(id).then(function (res) {
           btn.disabled = false; btn.textContent = 'Look up contract';
           if (res.checked && res.exists) {
             state.verified = true; state.wasmHash = res.wasmHash;
-            setStatus('Found on testnet ✓ — instance entry is live' + (res.ledger ? ' (checked at ledger ' + Number(res.ledger).toLocaleString('en-US') + ')' : '') + '. Pick a function below and simulate a call.', 'good');
+            setStatus('Found on ' + state.network + ' ✓ — instance entry is live' + (res.ledger ? ' (checked at ledger ' + Number(res.ledger).toLocaleString('en-US') + ')' : '') + '. Pick a function below and simulate a call.', 'good');
           } else if (res.checked && !res.exists) {
             state.checkedMissing = true;
-            setStatus('No instance entry for this ID on testnet. It may be on mainnet instead, not deployed yet, or archived. The interface below still loads — simulations will return the RPC’s real error.', 'err');
+            setStatus('No instance entry for this ID on ' + state.network + '. It may live on the other network, not be deployed yet, or be archived. The interface below still loads — simulations will return the RPC’s real error.', 'err');
           } else {
             setStatus('The live check could not run in this browser (the Stellar SDK did not load), but the RPC itself is reachable. The interface is loaded below — use the explorer link to confirm the contract, and the CLI command to call it.', 'err');
           }
@@ -884,6 +1147,15 @@
           setStatus('Could not reach the Soroban RPC from this browser (' + (err && err.message ? err.message : 'network error') + '). The interface is loaded below; try again, or verify the contract on stellar.expert.', 'err');
           renderContractCard();
         });
+      }
+
+      function loadPreset(presetKey, network) {
+        var p = PRESETS[presetKey];
+        var id = p.ids[network];
+        if (!id) return;
+        $('contractInput').value = id;
+        doLookup(id, { ifaceKey: p.ifaceKey, name: p.name, network: network });
+        document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
       /* ---------- wiring ---------- */
@@ -899,34 +1171,35 @@
         document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      var fillChips = document.querySelectorAll('[data-fill]');
-      for (var c = 0; c < fillChips.length; c++) {
-        fillChips[c].addEventListener('click', function () {
-          $('contractInput').value = this.getAttribute('data-fill');
-          $('contractInput').focus();
+      $('netTestnet').addEventListener('click', function () { setNetwork('testnet'); });
+      $('netMainnet').addEventListener('click', function () { setNetwork('mainnet'); });
+
+      var presetChips = document.querySelectorAll('[data-preset-chip]');
+      for (var c = 0; c < presetChips.length; c++) {
+        presetChips[c].addEventListener('click', function () {
+          var parts = this.getAttribute('data-preset-chip').split(':');
+          loadPreset(parts[0], parts[1]);
         });
       }
       $('friendbotChip').addEventListener('click', function () {
         window.open('https://friendbot.stellar.org', '_blank', 'noopener');
       });
-      $('recheckBtn').addEventListener('click', function () { doLookup(state.contractId, { ifaceKey: state.ifaceKey, name: state.customName }); });
+      $('recheckBtn').addEventListener('click', function () {
+        doLookup(state.contractId, { keepIface: true, keepNetwork: true, name: state.customName });
+      });
       $('copyIdBtn').addEventListener('click', function () { copyText(state.contractId, this); });
+      $('ifaceSelect').addEventListener('change', function () {
+        state.ifaceKey = this.value;
+        state.customName = null;
+        renderContractCard(); renderFunctions(); selectFunction(0);
+        $('workspaceSub').textContent = 'Contract ' + state.contractId.slice(0, 8) + '…' + state.contractId.slice(-6) +
+          ' on ' + state.network + ' · interface: ' + INTERFACES[state.ifaceKey].label;
+      });
 
-      var exBtns = document.querySelectorAll('[data-load-example]');
-      for (var b = 0; b < exBtns.length; b++) {
-        exBtns[b].addEventListener('click', function () {
-          var key = this.getAttribute('data-load-example');
-          if (key === 'token') {
-            $('contractInput').value = SAC_XLM;
-            doLookup(SAC_XLM, { ifaceKey: 'token' });
-          } else {
-            state.ifaceKey = key; state.customName = null;
-            state.verified = false; state.checkedMissing = false;
-            renderContractCard(); renderFunctions(); selectFunction(0);
-            $('workspaceSub').textContent = 'Interface preset loaded — paste your deployed contract ID at the top and press “Look up contract” to verify it, then call its functions here.';
-            setStatus('“' + INTERFACES[key].contractName + '” interface loaded in the workspace below. Paste your contract ID above to verify it on testnet.', '');
-          }
-          document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var presetBtns = document.querySelectorAll('[data-preset]');
+      for (var b = 0; b < presetBtns.length; b++) {
+        presetBtns[b].addEventListener('click', function () {
+          loadPreset(this.getAttribute('data-preset'), this.getAttribute('data-net'));
         });
       }
 
