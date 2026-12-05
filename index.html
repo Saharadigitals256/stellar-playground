@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Soroban Playground — Explore &amp; Call Live Stellar Contracts</title>
+    <meta name="description" content="Look up any live Soroban smart contract on the Stellar testnet, browse its functions, and simulate calls right from your browser. No setup, no wallet needed for reads." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@13.3.0/dist/stellar-sdk.min.js"></script>
+    <style>
+      :root {
+        --bg: #f4f6f9;
+        --surface: #ffffff;
+        --surface-2: #edf1f6;
+        --ink: #0b1526;
+        --ink-2: #43536b;
+        --ink-3: #71809a;
+        --line: #d8e0ec;
+        --accent: #0b7d8c;
+        --accent-strong: #096a77;
+        --accent-soft: #e0f4f6;
+        --gold: #b07d10;
+        --gold-soft: #faf0d7;
+        --green: #177245;
+        --green-soft: #e2f4e9;
+        --red: #b3372f;
+        --red-soft: #fbe9e7;
+        --code-bg: #0b1526;
+        --code-ink: #d7e6f5;
+        --shadow: 0 1px 2px rgba(11,21,38,.06), 0 8px 24px rgba(11,21,38,.06);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #060b16;
+          --surface: #0c1524;
+          --surface-2: #111d31;
+          --ink: #e9eff8;
+          --ink-2: #a9b8cf;
+          --ink-3: #7186a3;
+          --line: #1e2c47;
+          --accent: #2fc3d4;
+          --accent-strong: #5fd3e0;
+          --accent-soft: #0d2b33;
+          --gold: #e3b341;
+          --gold-soft: #2b2110;
+          --green: #4cc38a;
+          --green-soft: #0f2b1d;
+          --red: #f08a80;
+          --red-soft: #331714;
+          --code-bg: #04070e;
+          --code-ink: #cfe3f7;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font: inherit; cursor: pointer; }
+      a { color: var(--accent-strong); }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        position: sticky; top: 0; z-index: 40;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-in {
+        max-width: 1180px; margin: 0 auto; padding: 0 20px;
+        min-height: 58px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      }
+      .wordmark { font-weight: 700; font-size: 1.02rem; letter-spacing: -.01em; display: flex; align-items: center; gap: 9px; }
+      .wordmark .dot {
+        width: 11px; height: 11px; border-radius: 3px; background: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+        flex: none;
+      }
+      .topbar nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+      .topbar nav a {
+        color: var(--ink-2); text-decoration: none; font-size: .92rem; font-weight: 500;
+        padding: 8px 10px; border-radius: 8px; min-height: 36px; display: inline-flex; align-items: center;
+      }
+      .topbar nav a:hover { color: var(--ink); background: var(--surface-2); }
+      .net-pill {
+        display: inline-flex; align-items: center; gap: 7px;
+        font-size: .8rem; font-weight: 600; padding: 5px 11px;
+        border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+      }
+      .net-pill .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+      .net-pill.ok .live-dot { background: var(--green); }
+      .net-pill.bad .live-dot { background: var(--red); }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- hero / lookup ---------- */
+      .hero { padding: 52px 0 8px; }
+      .hero h1 {
+        font-size: clamp(1.9rem, 4.6vw, 3rem); line-height: 1.12; letter-spacing: -.02em;
+        margin: 0 0 14px; max-width: 16em; font-weight: 700;
+      }
+      .hero .lede { font-size: 1.08rem; color: var(--ink-2); max-width: 44em; margin: 0 0 28px; }
+      .lookup-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 20px;
+      }
+      .lookup-card label { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 8px; }
+      .lookup-row { display: flex; gap: 10px; }
+      .lookup-row input {
+        flex: 1 1 auto; min-width: 0;
+        font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .92rem;
+        padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--bg); color: var(--ink);
+      }
+      .lookup-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .btn {
+        border: 1px solid transparent; border-radius: 10px; font-weight: 600;
+        padding: 9px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        background: var(--surface-2); color: var(--ink); text-decoration: none; font-size: .95rem;
+      }
+      .btn-primary { background: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn-primary { color: #04222a; } }
+      .btn-primary:hover { background: var(--accent-strong); }
+      .btn-ghost { background: transparent; border-color: var(--line); color: var(--ink-2); }
+      .btn-ghost:hover { color: var(--ink); border-color: var(--ink-3); }
+      .btn[disabled] { opacity: .55; cursor: wait; }
+      .lookup-hint { margin: 12px 0 0; font-size: .86rem; color: var(--ink-3); }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .chip {
+        border: 1px solid var(--line); background: var(--bg); color: var(--ink-2);
+        border-radius: 999px; padding: 7px 13px; font-size: .85rem; font-weight: 500; min-height: 36px;
+      }
+      .chip:hover { border-color: var(--accent); color: var(--accent-strong); }
+      .lookup-status { margin-top: 14px; font-size: .92rem; display: none; }
+      .lookup-status.show { display: block; }
+      .lookup-status.err { color: var(--red); }
+      .lookup-status.good { color: var(--green); }
+
+      .stats-strip {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0 6px;
+      }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px;
+      }
+      .stat .k { font-size: .76rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+      .stat .v { font-family: "IBM Plex Mono", monospace; font-size: 1.06rem; font-weight: 600; margin-top: 2px; word-break: break-all; }
+      .stat .s { font-size: .8rem; color: var(--ink-3); }
+
+      /* ---------- workspace ---------- */
+      section.block { padding: 40px 0 6px; }
+      .block-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+      .block-head h2 { font-size: 1.45rem; letter-spacing: -.015em; margin: 0; }
+      .block-head p { color: var(--ink-2); margin: 0; }
+      .block-sub { color: var(--ink-2); max-width: 46em; margin: 0 0 20px; }
+
+      .contract-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 18px;
+      }
+      .contract-card .cid {
+        font-family: "IBM Plex Mono", monospace; font-size: .95rem; font-weight: 600;
+        word-break: break-all; margin: 4px 0 10px;
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 600;
+        padding: 3px 9px; border-radius: 999px; letter-spacing: .02em;
+      }
+      .badge-green { background: var(--green-soft); color: var(--green); }
+      .badge-gold { background: var(--gold-soft); color: var(--gold); }
+      .badge-soft { background: var(--surface-2); color: var(--ink-2); }
+      .badge-accent { background: var(--accent-soft); color: var(--accent-strong); }
+      .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 22px; margin-top: 8px; }
+      .meta-grid .k { font-size: .76rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+      .meta-grid .v { font-family: "IBM Plex Mono", monospace; font-size: .86rem; word-break: break-all; }
+      .contract-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+      .workspace { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        box-shadow: var(--shadow); overflow: hidden;
+      }
+      .panel-head {
+        padding: 13px 18px; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .panel-head h3 { margin: 0; font-size: 1rem; }
+      .panel-head .count { color: var(--ink-3); font-size: .85rem; }
+      .fn-list { list-style: none; margin: 0; padding: 6px; }
+      .fn-item { border-radius: 10px; }
+      .fn-item + .fn-item { margin-top: 2px; }
+      .fn-btn {
+        width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+        border-radius: 10px; padding: 10px 12px; display: block; color: var(--ink);
+      }
+      .fn-btn:hover { background: var(--surface-2); }
+      .fn-item.active .fn-btn { background: var(--accent-soft); border-color: var(--accent); }
+      .fn-sig { font-family: "IBM Plex Mono", monospace; font-size: .88rem; font-weight: 600; word-break: break-all; }
+      .fn-sig .ret { color: var(--ink-3); font-weight: 400; }
+      .fn-desc { font-size: .85rem; color: var(--ink-2); margin-top: 2px; }
+      .fn-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+
+      .call-body { padding: 18px; }
+      .call-body h4 { margin: 0 0 4px; font-family: "IBM Plex Mono", monospace; font-size: 1rem; word-break: break-all; }
+      .call-body .fn-desc { margin-bottom: 14px; }
+      .field { margin-bottom: 12px; }
+      .field label { display: block; font-size: .86rem; font-weight: 600; margin-bottom: 5px; }
+      .field label .type { color: var(--accent-strong); font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: .8rem; margin-left: 6px; }
+      .field input, .field select {
+        width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px;
+        background: var(--bg); color: var(--ink); font-size: .92rem;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      .field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .field .hint { font-size: .78rem; color: var(--ink-3); margin-top: 4px; }
+      .no-args { color: var(--ink-3); font-size: .9rem; background: var(--surface-2); border-radius: 9px; padding: 10px 12px; }
+      .call-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 6px; }
+      .result-box { margin-top: 16px; display: none; }
+      .result-box.show { display: block; }
+      .result-box .rlabel { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+      pre.code {
+        margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+        padding: 13px 15px; font-family: "IBM Plex Mono", monospace; font-size: .82rem; line-height: 1.55;
+        overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+      }
+      .result-ok { border: 1px solid var(--green); }
+      .result-err { border: 1px solid var(--red); }
+      .cli-block { margin-top: 16px; }
+      .cli-block .rlabel { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+      .copy-btn { min-height: 32px; padding: 4px 11px; font-size: .8rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 600; letter-spacing: 0; text-transform: none; }
+      .copy-btn:hover { color: var(--ink); }
+      .empty-call { padding: 34px 22px; text-align: center; color: var(--ink-3); }
+      .empty-call strong { color: var(--ink-2); display: block; font-size: 1rem; margin-bottom: 4px; }
+
+      /* ---------- examples ---------- */
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .ex-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;
+      }
+      .ex-card h3 { margin: 0; font-size: 1.08rem; }
+      .ex-card p { margin: 0; color: var(--ink-2); font-size: .93rem; flex: 1; }
+      .ex-card .cid { font-family: "IBM Plex Mono", monospace; font-size: .76rem; color: var(--ink-3); word-break: break-all; }
+      .ex-card .btn { align-self: flex-start; margin-top: 6px; }
+
+      /* ---------- how it works ---------- */
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .step { border-top: 3px solid var(--accent); padding-top: 14px; }
+      .step .n { font-family: "IBM Plex Mono", monospace; color: var(--accent-strong); font-weight: 600; font-size: .85rem; }
+      .step h3 { margin: 5px 0 6px; font-size: 1.05rem; }
+      .step p { margin: 0; color: var(--ink-2); font-size: .93rem; }
+      .rw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+      .rw-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--surface); }
+      .rw-card h3 { margin: 0 0 6px; font-size: 1rem; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+      .rw-card p { margin: 0; color: var(--ink-2); font-size: .93rem; }
+
+      /* ---------- faq / footer ---------- */
+      .faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 4px 18px; }
+      .faq details + details { margin-top: 10px; }
+      .faq summary { font-weight: 600; cursor: pointer; padding: 10px 0; display: flex; align-items: center; }
+      .faq details p { color: var(--ink-2); margin: 0 0 14px; font-size: .95rem; }
+      footer { margin-top: 56px; border-top: 1px solid var(--line); padding: 26px 0 40px; }
+      .foot-in { display: flex; gap: 14px 28px; flex-wrap: wrap; align-items: baseline; }
+      footer .links { display: flex; gap: 6px 20px; flex-wrap: wrap; margin-left: auto; }
+      footer a { text-decoration: none; font-weight: 500; font-size: .92rem; padding: 6px 0; display: inline-block; min-height: 32px; }
+      footer a:hover { text-decoration: underline; }
+      footer .fine { width: 100%; color: var(--ink-3); font-size: .85rem; margin: 6px 0 0; }
+
+      @media (max-width: 900px) {
+        .workspace, .cards, .steps, .rw-grid { grid-template-columns: 1fr; }
+        .stats-strip { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 560px) {
+        .lookup-row { flex-direction: column; }
+        .lookup-row .btn { width: 100%; }
+        .hero { padding-top: 36px; }
+        .topbar nav { margin-left: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <span class="wordmark"><span class="dot" aria-hidden="true"></span>Soroban Playground</span>
+        <span class="net-pill" id="netPill"><span class="live-dot" aria-hidden="true"></span><span id="netPillText">Testnet · connecting…</span></span>
+        <nav aria-label="Sections">
+          <a href="#workspace">Workspace</a>
+          <a href="#examples">Examples</a>
+          <a href="#how">How calls work</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <h1>Look up a live Soroban contract. Call it from your browser.</h1>
+        <p class="lede">Paste any contract ID on the Stellar <strong>testnet</strong>, check that it really exists on-chain, browse the functions it exposes, and simulate calls against the live Soroban RPC — no wallet, no setup, nothing to install.</p>
+
+        <div class="lookup-card">
+          <form id="lookupForm">
+            <label for="contractInput">Contract ID (testnet)</label>
+            <div class="lookup-row">
+              <input id="contractInput" class="mono" type="text" spellcheck="false" autocomplete="off"
+                placeholder="C…  (56 characters, starts with C)"
+                value="CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" />
+              <button class="btn btn-primary" type="submit" id="lookupBtn">Look up contract</button>
+            </div>
+            <div class="chips" aria-label="Quick lookups">
+              <button class="chip" type="button" data-fill="CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC">XLM token contract (SAC)</button>
+              <button class="chip" type="button" id="friendbotChip">Get a testnet account ↗</button>
+            </div>
+            <p class="lookup-status" id="lookupStatus" role="status"></p>
+            <p class="lookup-hint">The check runs against the public Soroban RPC at <span class="mono">soroban-testnet.stellar.org</span>. Read-only simulations are free and never touch your funds — this is testnet.</p>
+          </form>
+        </div>
+
+        <div class="stats-strip" aria-label="Live testnet status">
+          <div class="stat"><div class="k">Network</div><div class="v">Testnet</div><div class="s">Soroban RPC, public endpoint</div></div>
+          <div class="stat"><div class="k">Latest ledger</div><div class="v" id="statLedger">—</div><div class="s" id="statLedgerSub">fetching from RPC…</div></div>
+          <div class="stat"><div class="k">RPC health</div><div class="v" id="statHealth">—</div><div class="s">getHealth check</div></div>
+          <div class="stat"><div class="k">Simulations</div><div class="v" id="statSims">0</div><div class="s">run in this session</div></div>
+        </div>
+      </section>
+
+      <section class="block" id="workspace">
+        <div class="block-head">
+          <h2>Workspace</h2>
+          <p id="workspaceSub">Showing the XLM token contract — look up any contract above to explore it here.</p>
+        </div>
+
+        <div class="contract-card" id="contractCard">
+          <span class="badge badge-gold" id="contractBadge">Example loaded · not yet verified</span>
+          <div class="cid" id="contractIdShown">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</div>
+          <div class="meta-grid">
+            <div><div class="k">Contract</div><div class="v" id="metaName">XLM Stellar Asset Contract</div></div>
+            <div><div class="k">Interface</div><div class="v" id="metaIface">SEP-41 token + SAC admin</div></div>
+            <div><div class="k">Wasm hash</div><div class="v" id="metaWasm">— run a lookup to fetch</div></div>
+            <div><div class="k">Explorer</div><div class="v"><a id="metaExplorer" href="https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" target="_blank" rel="noopener">stellar.expert ↗</a></div></div>
+          </div>
+          <div class="contract-actions">
+            <button class="btn btn-ghost" type="button" id="recheckBtn">Re-check on-chain</button>
+            <button class="btn btn-ghost" type="button" id="copyIdBtn">Copy contract ID</button>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Functions</h3>
+              <span class="count" id="fnCount"></span>
+              <span class="badge badge-soft" id="specBadge">Curated interface</span>
+            </div>
+            <ul class="fn-list" id="fnList"></ul>
+          </div>
+
+          <div class="panel" id="callPanel">
+            <div class="panel-head"><h3>Call</h3><span class="count">simulated against live testnet</span></div>
+            <div id="callBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="examples">
+        <div class="block-head"><h2>Start from an example</h2></div>
+        <p class="block-sub">One real, deployed contract and two standard interfaces from the official Soroban examples. Load one, then point it at any contract ID that implements the same interface.</p>
+        <div class="cards">
+          <article class="ex-card">
+            <span class="badge badge-green" style="align-self:flex-start">Live on testnet</span>
+            <h3>XLM token contract</h3>
+            <p>The Stellar Asset Contract for native XLM on testnet — a full SEP-41 token with balances, allowances, transfers, mint and clawback. Real contract, real state, safe to explore.</p>
+            <span class="cid">CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC</span>
+            <button class="btn btn-primary" type="button" data-load-example="token">Load in workspace</button>
+          </article>
+          <article class="ex-card">
+            <span class="badge badge-accent" style="align-self:flex-start">Interface preset</span>
+            <h3>Hello World</h3>
+            <p>The first contract in the Soroban docs: one function, <span class="mono">hello(to)</span>, that returns a greeting vector. Deploy it yourself in minutes, paste your contract ID, and call it here.</p>
+            <span class="cid">Interface: hello(String) → Vec&lt;String&gt;</span>
+            <button class="btn" type="button" data-load-example="hello">Load interface</button>
+          </article>
+          <article class="ex-card">
+            <span class="badge badge-accent" style="align-self:flex-start">Interface preset</span>
+            <h3>Increment counter</h3>
+            <p>The classic state example: <span class="mono">increment()</span> bumps a persistent counter and returns the new value. A good first write call — simulate it here, then submit it for real with the CLI command provided.</p>
+            <span class="cid">Interface: increment() → u32</span>
+            <button class="btn" type="button" data-load-example="counter">Load interface</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="block" id="how">
+        <div class="block-head"><h2>How calling works here</h2></div>
+        <p class="block-sub">No account and no wallet are needed to explore. Here is exactly what happens when you press “Simulate call” — and where the browser stops and a wallet takes over.</p>
+        <div class="steps">
+          <div class="step">
+            <div class="n">01</div>
+            <h3>Paste a contract ID</h3>
+            <p>The playground asks the Soroban RPC for the contract’s instance ledger entry. If it comes back, the contract is really deployed on testnet — and you get its Wasm hash as proof.</p>
+          </div>
+          <div class="step">
+            <div class="n">02</div>
+            <h3>Pick a function, fill the args</h3>
+            <p>Functions come from the contract’s known interface. Arguments are converted to Soroban values (ScVal) in your browser with the official Stellar SDK, exactly as a real call would encode them.</p>
+          </div>
+          <div class="step">
+            <div class="n">03</div>
+            <h3>Simulate against the live network</h3>
+            <p>The RPC dry-runs the call against current testnet state and returns the real result, the fee estimate and any authorizations it would need. Nothing is submitted and nothing is spent.</p>
+          </div>
+        </div>
+        <div class="rw-grid">
+          <div class="rw-card">
+            <h3>Read calls <span class="badge badge-green">Free · no wallet</span></h3>
+            <p>Functions like <span class="mono">balance</span>, <span class="mono">name</span> and <span class="mono">hello</span> only read state. Simulation gives you the exact answer the contract would return on-chain, so the playground runs them end-to-end.</p>
+          </div>
+          <div class="rw-card">
+            <h3>Write calls <span class="badge badge-gold">Simulate here · sign with a wallet</span></h3>
+            <p>Functions like <span class="mono">transfer</span> or <span class="mono">increment</span> change state, so submitting one needs a signature from the account that owns the funds. Simulate it here first, then use the generated <span class="mono">stellar contract invoke</span> command to sign and submit it for real.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="block faq" id="faq">
+        <div class="block-head"><h2>Questions</h2></div>
+        <details>
+          <summary>Is this really live, or a mock?</summary>
+          <p>Live. The ledger number at the top is fetched from the public Soroban testnet RPC when the page loads, the contract check reads the contract’s actual ledger entry, and simulations are executed by the RPC against current testnet state. If the network can’t be reached from your browser, the page says so and falls back to showing the exact CLI command for the call instead.</p>
+        </details>
+        <details>
+          <summary>Why can’t I just submit a transfer from here?</summary>
+          <p>A state-changing call has to be signed by the private key of the account authorizing it. This page never asks for a secret key — that would be unsafe. Instead it simulates the call so you can see the result and required authorizations, then gives you the one-line Stellar CLI command (or the pattern to use with a wallet like Freighter) to submit it under your own key.</p>
+        </details>
+        <details>
+          <summary>Where do the function lists come from?</summary>
+          <p>For the built-in examples, from the published interfaces: SEP-41 for tokens, the SAC admin extensions, and the official Soroban example contracts. For a contract ID you paste, the playground verifies it on-chain and starts you with these standard interfaces — if the contract implements one, its read calls will simulate successfully; if it doesn’t, the RPC error tells you, and the explorer link shows the contract’s real spec.</p>
+        </details>
+        <details>
+          <summary>Can I use this on mainnet?</summary>
+          <p>This playground is deliberately testnet-only: testnet XLM is free from the friendbot, so you can experiment without risking real funds. The same SDK calls work on mainnet by swapping the RPC URL and passphrase — the CLI commands shown for each call include the testnet flags so you can see exactly what would change.</p>
+        </details>
+        <details>
+          <summary>What is a Stellar Asset Contract (SAC)?</summary>
+          <p>Every classic Stellar asset gets a Soroban twin: a built-in contract that exposes the asset through the SEP-41 token interface. The XLM contract featured here is the testnet SAC for native XLM, which is why it has token functions like <span class="mono">balance</span> and <span class="mono">transfer</span> plus admin functions like <span class="mono">mint</span> and <span class="mono">clawback</span>.</p>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap foot-in">
+        <span class="wordmark"><span class="dot" aria-hidden="true"></span>Soroban Playground</span>
+        <div class="links">
+          <a href="https://developers.stellar.org/docs/build/smart-contracts" target="_blank" rel="noopener">Soroban docs ↗</a>
+          <a href="https://soroban-testnet.stellar.org" target="_blank" rel="noopener">Testnet RPC ↗</a>
+          <a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noopener">Stellar Expert ↗</a>
+          <a href="https://friendbot.stellar.org" target="_blank" rel="noopener">Friendbot ↗</a>
+        </div>
+        <p class="fine">Testnet only — assets here have no value. Contract data and simulation results come from the public Soroban RPC at page-load and call time; nothing is stored or sent anywhere else.</p>
+      </div>
+    </footer>
+
+    <script>
+    (function () {
+      'use strict';
+      var RPC_URL = 'https://soroban-testnet.stellar.org';
+      var PASSPHRASE = 'Test SDF Network ; September 2015';
+      var SAC_XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+      // Well-formed source used only as the simulation origin; read simulations
+      // don't spend or sign anything. (Testnet root account.)
+      var SIM_SOURCE = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
+
+      var INTERFACES = {
+        token: {
+          label: 'SEP-41 token + SAC admin',
+          contractName: 'XLM Stellar Asset Contract',
+          functions: [
+            { name: 'name', desc: 'Full name of the token.', args: [], returns: 'String', kind: 'read' },
+            { name: 'symbol', desc: 'Short ticker symbol of the token.', args: [], returns: 'String', kind: 'read' },
+            { name: 'decimals', desc: 'Number of decimal places the token uses.', args: [], returns: 'u32', kind: 'read' },
+            { name: 'balance', desc: 'Balance of an account or contract, in stroops (1 XLM = 10,000,000).', args: [{ name: 'id', type: 'Address', hint: 'Account (G…) or contract (C…) to check' }], returns: 'i128', kind: 'read' },
+            { name: 'allowance', desc: 'Amount a spender is still allowed to draw from an owner.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }], returns: 'i128', kind: 'read' },
+            { name: 'authorized', desc: 'Whether an account is authorized to hold this asset (SAC).', args: [{ name: 'id', type: 'Address' }], returns: 'bool', kind: 'read' },
+            { name: 'admin', desc: 'The admin account of this asset contract (SAC).', args: [], returns: 'Address', kind: 'read' },
+            { name: 'transfer', desc: 'Move tokens from one address to another. Requires auth from the sender.', args: [{ name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128', hint: 'In stroops — 1 XLM = 10000000' }], returns: '()', kind: 'write' },
+            { name: 'transfer_from', desc: 'Move tokens using an allowance. Requires auth from the spender.', args: [{ name: 'spender', type: 'Address' }, { name: 'from', type: 'Address' }, { name: 'to', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+            { name: 'approve', desc: 'Approve a spender to draw up to an amount until an expiration ledger.', args: [{ name: 'from', type: 'Address' }, { name: 'spender', type: 'Address' }, { name: 'amount', type: 'i128' }, { name: 'expiration_ledger', type: 'u32' }], returns: '()', kind: 'write' },
+            { name: 'burn', desc: 'Destroy tokens held by an address. Requires its auth.', args: [{ name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+            { name: 'mint', desc: 'Create new tokens for an address. Admin only (SAC).', args: [{ name: 'to', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+            { name: 'clawback', desc: 'Remove tokens from an address. Admin only, asset must allow clawback (SAC).', args: [{ name: 'from', type: 'Address' }, { name: 'amount', type: 'i128' }], returns: '()', kind: 'write' },
+            { name: 'set_admin', desc: 'Hand admin rights to a new address. Current admin only (SAC).', args: [{ name: 'new_admin', type: 'Address' }], returns: '()', kind: 'write' }
+          ]
+        },
+        hello: {
+          label: 'Soroban example · hello_world',
+          contractName: 'Hello World (your deployment)',
+          functions: [
+            { name: 'hello', desc: 'Returns a two-element vector: “Hello” and the name you passed in.', args: [{ name: 'to', type: 'String', hint: 'Any name, e.g. World' }], returns: 'Vec<String>', kind: 'read' }
+          ]
+        },
+        counter: {
+          label: 'Soroban example · increment',
+          contractName: 'Increment counter (your deployment)',
+          functions: [
+            { name: 'increment', desc: 'Adds one to the persistent counter and returns the new value. Changes state, so a real submission needs a signature — simulation shows the value it would return.', args: [], returns: 'u32', kind: 'write' }
+          ]
+        }
+      };
+
+      var state = {
+        contractId: SAC_XLM,
+        ifaceKey: 'token',
+        verified: false,
+        wasmHash: null,
+        selected: null,
+        sims: 0
+      };
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function shortHash(h) { return h ? h.slice(0, 16) + '…' + h.slice(-8) : '—'; }
+
+      /* ---------- live network status (plain JSON-RPC, no SDK needed) ---------- */
+      function rpcCall(method, params) {
+        return fetch(RPC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params || {} })
+        }).then(function (r) {
+          if (!r.ok) throw new Error('RPC HTTP ' + r.status);
+          return r.json();
+        }).then(function (j) {
+          if (j.error) throw new Error(j.error.message || 'RPC error');
+          return j.result;
+        });
+      }
+
+      function refreshNetwork() {
+        var pill = $('netPill');
+        rpcCall('getHealth').then(function (h) {
+          $('statHealth').textContent = h.status || 'healthy';
+          pill.classList.add('ok'); pill.classList.remove('bad');
+          $('netPillText').textContent = 'Testnet · live';
+        }).catch(function () {
+          $('statHealth').textContent = 'unreachable';
+          pill.classList.add('bad');
+          $('netPillText').textContent = 'Testnet · RPC unreachable';
+          $('statLedgerSub').textContent = 'could not reach the RPC from this browser';
+        });
+        rpcCall('getLatestLedger').then(function (l) {
+          if (l && l.sequence) {
+            $('statLedger').textContent = Number(l.sequence).toLocaleString('en-US');
+            $('statLedgerSub').textContent = 'protocol v' + (l.protocolVersion || '—') + ' · fetched just now';
+          }
+        }).catch(function () { /* health handler already reports */ });
+      }
+
+      /* ---------- contract verification via SDK (when CDN loaded) ---------- */
+      function sdkReady() { return typeof window.StellarSdk !== 'undefined' && window.StellarSdk.rpc; }
+
+      function verifyContract(id) {
+        if (!sdkReady()) {
+          return rpcCall('getHealth').then(function () {
+            return { checked: false, reason: 'sdk-unavailable' };
+          });
+        }
+        var S = window.StellarSdk;
+        var server = new S.rpc.Server(RPC_URL);
+        var key = S.xdr.LedgerKey.contractData(new S.xdr.LedgerKeyContractData({
+          contract: new S.Contract(id).address(),
+          key: S.xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: S.xdr.ContractDataDurability.persistent()
+        }));
+        return server.getLedgerEntries(key).then(function (res) {
+          if (!res.entries || !res.entries.length) return { checked: true, exists: false };
+          var wasm = null;
+          try {
+            var inst = res.entries[0].val.contractData().val().instance();
+            var exec = inst.executable();
+            if (exec.switch().name === 'contractExecutableWasm') {
+              wasm = exec.wasmHash().toString('hex');
+            } else { wasm = '(built-in contract — no Wasm)'; }
+          } catch (e) { /* leave null */ }
+          return { checked: true, exists: true, wasmHash: wasm, ledger: res.latestLedger };
+        });
+      }
+
+      /* ---------- rendering: contract card + function list ---------- */
+      function renderContractCard() {
+        $('contractIdShown').textContent = state.contractId;
+        var iface = INTERFACES[state.ifaceKey];
+        $('metaName').textContent = state.customName || iface.contractName;
+        $('metaIface').textContent = iface.label;
+        $('metaWasm').textContent = state.wasmHash ? shortHash(state.wasmHash) : '— run a lookup to fetch';
+        $('metaExplorer').href = 'https://stellar.expert/explorer/testnet/contract/' + state.contractId;
+        var badge = $('contractBadge');
+        if (state.verified) {
+          badge.className = 'badge badge-green';
+          badge.textContent = 'Verified on testnet · instance entry found';
+        } else if (state.checkedMissing) {
+          badge.className = 'badge badge-gold';
+          badge.textContent = 'Checked · no instance entry on testnet';
+        } else {
+          badge.className = 'badge badge-gold';
+          badge.textContent = state.ifaceKey === 'token' ? 'Example loaded · not yet verified' : 'Interface preset · paste your contract ID above';
+        }
+      }
+
+      function renderFunctions() {
+        var fns = INTERFACES[state.ifaceKey].functions;
+        $('fnCount').textContent = fns.length + (fns.length === 1 ? ' function' : ' functions');
+        var html = '';
+        fns.forEach(function (fn, i) {
+          var sig = fn.name + '(' + fn.args.map(function (a) { return a.name + ': ' + a.type; }).join(', ') + ')';
+          html += '<li class="fn-item' + (state.selected === i ? ' active' : '') + '">' +
+            '<button type="button" class="fn-btn" data-fn="' + i + '">' +
+            '<span class="fn-sig">' + esc(sig) + ' <span class="ret">→ ' + esc(fn.returns) + '</span></span>' +
+            '<span class="fn-desc" style="display:block">' + esc(fn.desc) + '</span>' +
+            '<span class="fn-tags">' +
+            (fn.kind === 'read'
+              ? '<span class="badge badge-green">read · free to simulate</span>'
+              : '<span class="badge badge-gold">write · needs signature to submit</span>') +
+            '</span></button></li>';
+        });
+        $('fnList').innerHTML = html;
+        var btns = $('fnList').querySelectorAll('[data-fn]');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener('click', function () {
+            selectFunction(parseInt(this.getAttribute('data-fn'), 10));
+          });
+        }
+      }
+
+      /* ---------- call panel ---------- */
+      function cliArgValue(type, v) {
+        if (type === 'bool') return v === 'true' ? 'true' : 'false';
+        return v;
+      }
+      function buildCli(fn, values) {
+        var parts = ['stellar contract invoke', '  --id ' + state.contractId, '  --source-account YOUR_SECRET_KEY', '  --network testnet', '  --', '  ' + fn.name];
+        fn.args.forEach(function (a, i) {
+          var v = values[i] !== '' && values[i] != null ? values[i] : ('<' + a.type + '>');
+          parts.push('  --' + a.name + ' ' + cliArgValue(a.type, v));
+        });
+        return parts.join(' \\\n');
+      }
+
+      function selectFunction(idx) {
+        state.selected = idx;
+        renderFunctions();
+        var fn = INTERFACES[state.ifaceKey].functions[idx];
+        var body = $('callBody');
+        var sig = fn.name + '(' + fn.args.map(function (a) { return a.name + ': ' + a.type; }).join(', ') + ') → ' + fn.returns;
+        var html = '<div class="call-body">' +
+          '<h4>' + esc(sig) + '</h4>' +
+          '<p class="fn-desc">' + esc(fn.desc) + '</p>' +
+          '<form id="callForm">';
+        if (!fn.args.length) {
+          html += '<p class="no-args">This function takes no arguments — just run it.</p>';
+        }
+        fn.args.forEach(function (a, i) {
+          html += '<div class="field"><label for="arg' + i + '">' + esc(a.name) + '<span class="type">' + esc(a.type) + '</span></label>';
+          if (a.type === 'bool') {
+            html += '<select id="arg' + i + '" data-arg="' + i + '"><option value="true">true</option><option value="false">false</option></select>';
+          } else {
+            var ph = a.type === 'Address' ? 'G… or C…' : a.type === 'String' ? 'Type a value…' : a.type === 'Symbol' ? 'e.g. XLM' : '0';
+            html += '<input id="arg' + i + '" data-arg="' + i + '" type="text" spellcheck="false" autocomplete="off" placeholder="' + ph + '" />';
+          }
+          if (a.hint) html += '<div class="hint">' + esc(a.hint) + '</div>';
+          html += '</div>';
+        });
+        html += '<div class="call-actions">' +
+          '<button class="btn btn-primary" type="submit" id="simBtn">Simulate call</button>' +
+          (fn.kind === 'write' ? '<span class="badge badge-gold" style="align-self:center">Simulation only — submitting needs your wallet signature</span>' : '') +
+          '</div></form>' +
+          '<div class="result-box" id="resultBox"><div class="rlabel" id="resultLabel">Result</div><pre class="code" id="resultPre"></pre></div>' +
+          '<div class="cli-block"><div class="rlabel"><span>Run it for real · Stellar CLI</span>' +
+          '<button class="copy-btn" type="button" id="copyCliBtn">Copy</button></div>' +
+          '<pre class="code" id="cliPre"></pre></div>' +
+          '</div>';
+        body.innerHTML = html;
+        updateCli();
+        var inputs = body.querySelectorAll('[data-arg]');
+        for (var i = 0; i < inputs.length; i++) inputs[i].addEventListener('input', updateCli);
+        $('copyCliBtn').addEventListener('click', function () { copyText($('cliPre').textContent, this); });
+        $('callForm').addEventListener('submit', function (ev) { ev.preventDefault(); runSimulation(fn); });
+        if (window.innerWidth < 900) {
+          $('callPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function currentValues(fn) {
+        return fn.args.map(function (a, i) {
+          var el = $('arg' + i);
+          return el ? el.value.trim() : '';
+        });
+      }
+      function updateCli() {
+        if (state.selected == null) return;
+        var fn = INTERFACES[state.ifaceKey].functions[state.selected];
+        $('cliPre').textContent = buildCli(fn, currentValues(fn));
+      }
+
+      function showResult(label, text, ok) {
+        var box = $('resultBox');
+        box.classList.add('show');
+        $('resultLabel').textContent = label;
+        var pre = $('resultPre');
+        pre.textContent = text;
+        pre.className = 'code ' + (ok ? 'result-ok' : 'result-err');
+      }
+
+      function copyText(text, btn) {
+        function done() {
+          if (!btn) return;
+          var old = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(function () { btn.textContent = old; }, 1600);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+        } else fallback();
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { /* noop */ }
+          document.body.removeChild(ta);
+        }
+      }
+
+      /* ---------- simulation ---------- */
+      function toScVal(S, type, raw) {
+        switch (type) {
+          case 'Address': return S.Address.fromString(raw).toScVal();
+          case 'i128': case 'u128': case 'i64': case 'u64':
+            return S.nativeToScVal(BigInt(raw), { type: type });
+          case 'i32': case 'u32':
+            return S.nativeToScVal(parseInt(raw, 10), { type: type });
+          case 'bool': return S.nativeToScVal(raw === 'true', { type: 'bool' });
+          case 'Symbol': return S.nativeToScVal(raw, { type: 'symbol' });
+          case 'String': return S.nativeToScVal(raw, { type: 'string' });
+          default: return S.nativeToScVal(raw, { type: 'string' });
+        }
+      }
+      function formatNative(v, depth) {
+        depth = depth || 0;
+        if (v === null || v === undefined) return 'unit ()';
+        if (typeof v === 'bigint') return v.toString();
+        if (Array.isArray(v)) {
+          if (depth > 2) return '[ … ]';
+          return '[ ' + v.map(function (x) { return formatNative(x, depth + 1); }).join(', ') + ' ]';
+        }
+        if (typeof v === 'object') {
+          if (v instanceof Uint8Array) return 'bytes(' + v.length + ')';
+          try { return JSON.stringify(v, function (k, val) { return typeof val === 'bigint' ? val.toString() : val; }, 2); }
+          catch (e) { return String(v); }
+        }
+        return String(v);
+      }
+
+      function runSimulation(fn) {
+        var values = currentValues(fn);
+        for (var i = 0; i < fn.args.length; i++) {
+          if (values[i] === '') {
+            showResult('Missing argument', 'Fill in “' + fn.args[i].name + '” (' + fn.args[i].type + ') before simulating.', false);
+            return;
+          }
+        }
+        var btn = $('simBtn');
+        btn.disabled = true; btn.textContent = 'Simulating…';
+        showResult('Simulating', 'Sending simulateTransaction to ' + RPC_URL + ' …', true);
+
+        function finish() { btn.disabled = false; btn.textContent = 'Simulate call'; }
+
+        if (!sdkReady()) {
+          showResult('SDK unavailable',
+            'The Stellar SDK could not be loaded in this browser, so the call can’t be simulated here.\n\nRun it with the Stellar CLI command shown below instead — it performs the same call against testnet.', false);
+          finish(); return;
+        }
+        var S = window.StellarSdk;
+        var scVals;
+        try {
+          scVals = fn.args.map(function (a, i) { return toScVal(S, a.type, values[i]); });
+        } catch (e) {
+          showResult('Argument error', 'Could not encode an argument: ' + e.message, false);
+          finish(); return;
+        }
+        try {
+          var server = new S.rpc.Server(RPC_URL);
+          var source = new S.Account(SIM_SOURCE, '0');
+          var contract = new S.Contract(state.contractId);
+          var tx = new S.TransactionBuilder(source, { fee: '100', networkPassphrase: PASSPHRASE })
+            .addOperation(contract.call.apply(contract, [fn.name].concat(scVals)))
+            .setTimeout(60)
+            .build();
+          server.simulateTransaction(tx).then(function (sim) {
+            state.sims += 1; $('statSims').textContent = state.sims;
+            if (S.rpc.Api.isSimulationError(sim)) {
+              showResult('Simulation error — the contract rejected the call',
+                String(sim.error) + '\n\nThis is the real answer from testnet: the arguments may be wrong, the account may not be authorized, or this contract may not implement “' + fn.name + '”.', false);
+            } else if (S.rpc.Api.isSimulationSuccess(sim)) {
+              var out = '';
+              try { out = formatNative(S.scValToNative(sim.result.retval)); }
+              catch (e) { out = '(return value could not be decoded in-browser)'; }
+              var extra = '';
+              if (sim.minResourceFee) extra = '\n\nMinimum resource fee: ' + Number(sim.minResourceFee).toLocaleString('en-US') + ' stroops';
+              if (fn.kind === 'write' && sim.result && sim.result.auth && sim.result.auth.length) {
+                extra += '\nAuthorizations required to submit for real: ' + sim.result.auth.length;
+              }
+              showResult('Simulation succeeded · live testnet result', out + extra, true);
+            } else {
+              showResult('Simulation needs restore', 'The RPC reports this call needs archived state restored before it can run. Try a read on a recently-used contract, or run the CLI command below.', false);
+            }
+            finish();
+          }).catch(function (err) {
+            showResult('Network error', 'The simulation request failed: ' + (err && err.message ? err.message : err) + '\n\nCheck your connection, or run the same call with the CLI command below.', false);
+            finish();
+          });
+        } catch (e) {
+          showResult('Could not build the call', e.message, false);
+          finish();
+        }
+      }
+
+      /* ---------- lookup ---------- */
+      function setStatus(msg, kind) {
+        var el = $('lookupStatus');
+        el.textContent = msg;
+        el.className = 'lookup-status show ' + (kind || '');
+      }
+      function validContractId(id) { return /^C[A-Z2-7]{55}$/.test(id); }
+
+      function doLookup(id, opts) {
+        opts = opts || {};
+        state.contractId = id;
+        state.verified = false; state.checkedMissing = false; state.wasmHash = null;
+        if (opts.ifaceKey) state.ifaceKey = opts.ifaceKey;
+        if (opts.name) state.customName = opts.name; else state.customName = null;
+        if (id === SAC_XLM && !opts.ifaceKey) state.ifaceKey = 'token';
+        renderContractCard(); renderFunctions();
+        if (state.selected != null && INTERFACES[state.ifaceKey].functions[state.selected]) {
+          selectFunction(state.selected);
+        } else if (INTERFACES[state.ifaceKey].functions.length) {
+          selectFunction(0);
+        }
+        $('workspaceSub').textContent = 'Contract ' + id.slice(0, 8) + '…' + id.slice(-6) + ' · interface: ' + INTERFACES[state.ifaceKey].label;
+        var btn = $('lookupBtn');
+        btn.disabled = true; btn.textContent = 'Checking testnet…';
+        setStatus('Asking the Soroban RPC whether this contract exists on testnet…', '');
+        verifyContract(id).then(function (res) {
+          btn.disabled = false; btn.textContent = 'Look up contract';
+          if (res.checked && res.exists) {
+            state.verified = true; state.wasmHash = res.wasmHash;
+            setStatus('Found on testnet ✓ — instance entry is live' + (res.ledger ? ' (checked at ledger ' + Number(res.ledger).toLocaleString('en-US') + ')' : '') + '. Pick a function below and simulate a call.', 'good');
+          } else if (res.checked && !res.exists) {
+            state.checkedMissing = true;
+            setStatus('No instance entry for this ID on testnet. It may be on mainnet instead, not deployed yet, or archived. The interface below still loads — simulations will return the RPC’s real error.', 'err');
+          } else {
+            setStatus('The live check could not run in this browser (the Stellar SDK did not load), but the RPC itself is reachable. The interface is loaded below — use the explorer link to confirm the contract, and the CLI command to call it.', 'err');
+          }
+          renderContractCard();
+        }).catch(function (err) {
+          btn.disabled = false; btn.textContent = 'Look up contract';
+          setStatus('Could not reach the Soroban RPC from this browser (' + (err && err.message ? err.message : 'network error') + '). The interface is loaded below; try again, or verify the contract on stellar.expert.', 'err');
+          renderContractCard();
+        });
+      }
+
+      /* ---------- wiring ---------- */
+      $('lookupForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var id = $('contractInput').value.trim().toUpperCase();
+        $('contractInput').value = id;
+        if (!validContractId(id)) {
+          setStatus('That doesn’t look like a contract ID — it should be 56 characters, start with C, and use the Stellar base32 alphabet (A–Z, 2–7).', 'err');
+          return;
+        }
+        doLookup(id);
+        document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      var fillChips = document.querySelectorAll('[data-fill]');
+      for (var c = 0; c < fillChips.length; c++) {
+        fillChips[c].addEventListener('click', function () {
+          $('contractInput').value = this.getAttribute('data-fill');
+          $('contractInput').focus();
+        });
+      }
+      $('friendbotChip').addEventListener('click', function () {
+        window.open('https://friendbot.stellar.org', '_blank', 'noopener');
+      });
+      $('recheckBtn').addEventListener('click', function () { doLookup(state.contractId, { ifaceKey: state.ifaceKey, name: state.customName }); });
+      $('copyIdBtn').addEventListener('click', function () { copyText(state.contractId, this); });
+
+      var exBtns = document.querySelectorAll('[data-load-example]');
+      for (var b = 0; b < exBtns.length; b++) {
+        exBtns[b].addEventListener('click', function () {
+          var key = this.getAttribute('data-load-example');
+          if (key === 'token') {
+            $('contractInput').value = SAC_XLM;
+            doLookup(SAC_XLM, { ifaceKey: 'token' });
+          } else {
+            state.ifaceKey = key; state.customName = null;
+            state.verified = false; state.checkedMissing = false;
+            renderContractCard(); renderFunctions(); selectFunction(0);
+            $('workspaceSub').textContent = 'Interface preset loaded — paste your deployed contract ID at the top and press “Look up contract” to verify it, then call its functions here.';
+            setStatus('“' + INTERFACES[key].contractName + '” interface loaded in the workspace below. Paste your contract ID above to verify it on testnet.', '');
+          }
+          document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      /* ---------- init ---------- */
+      refreshNetwork();
+      setInterval(refreshNetwork, 30000);
+      renderContractCard();
+      renderFunctions();
+      selectFunction(3); // balance — the most instructive first call
+    })();
+    </script>
+  </body>
+</html>
