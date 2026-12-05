@@ -2,6 +2,10 @@
 
 Explore and call live Soroban smart contracts on the Stellar testnet, right from the browser. No setup, no wallet needed for reads.
 
+## About
+
+This repo is the Soroban Playground website. It's for developers and learners who want to explore Soroban smart contracts on the Stellar testnet without installing anything: paste a contract ID to check it exists on-chain, browse its functions, simulate calls against live testnet, and copy the exact Stellar CLI command to run a call for real.
+
 ## What it does
 
 - Paste any testnet contract ID — it checks the contract really exists on-chain via the live Soroban RPC and shows its Wasm hash when found
@@ -11,20 +15,28 @@ Explore and call live Soroban smart contracts on the Stellar testnet, right from
 - Live status strip showing the latest ledger and RPC health fetched from testnet
 - The page explains plainly where simulation ends and a wallet signature begins
 
-## Setup
+## Deploy
 
-### View the site
+This site is a single static file, so any static host works — no build step, no server.
 
-Open `index.html` in any modern browser — no build step, no install. The live features (testnet contract lookup, live simulation) need an internet connection.
-
-### Host it with GitHub Pages (free)
+### GitHub Pages (free)
 
 1. On GitHub, open this repo → **Settings** → **Pages**.
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 3. Choose branch **main** and folder **/ (root)**, then **Save**.
 4. After a minute or two, the site is live at `https://silver257-web.github.io/soroban-playground/`.
 
-### Run it locally
+### Vercel (free)
+
+Import this repo at [vercel.com/new](https://vercel.com/new) — no framework preset or build command needed. Vercel gives it a live URL automatically.
+
+### Netlify (free)
+
+Drag the repo folder onto [app.netlify.com/drop](https://app.netlify.com/drop), or import the repo — no build command needed.
+
+## Run it locally
+
+Open `index.html` in any modern browser, or serve it with:
 
 ```bash
 git clone https://github.com/silver257-web/soroban-playground.git
@@ -32,7 +44,7 @@ cd soroban-playground
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000 in your browser.
+Then open http://localhost:8000 in your browser. The live features (testnet contract lookup, live simulation) need an internet connection.
 
 ## Part of the Stellar Soroban Hub set
 
