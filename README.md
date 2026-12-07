@@ -28,7 +28,7 @@ This site is a single static file, so any static host works — no build step, n
 1. On GitHub, open this repo → **Settings** → **Pages**.
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
 3. Choose branch **main** and folder **/ (root)**, then **Save**.
-4. After a minute or two, the site is live at `https://silver257-web.github.io/soroban-playground/`.
+4. After a minute or two, the site is live at `https://silver257-web.github.io/playground/`.
 
 ### Vercel (free)
 
@@ -43,8 +43,8 @@ Drag the repo folder onto [app.netlify.com/drop](https://app.netlify.com/drop), 
 Open `index.html` in any modern browser, or serve it with:
 
 ```bash
-git clone https://github.com/silver257-web/soroban-playground.git
-cd soroban-playground
+git clone https://github.com/silver257-web/playground.git
+cd playground
 python3 -m http.server 8000
 ```
 
