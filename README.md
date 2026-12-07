@@ -6,10 +6,6 @@ Explore and call live Soroban smart contracts on the Stellar testnet, right from
 
 The Soroban Playground is a browser IDE for Stellar's testnet. You paste any testnet contract ID and it checks the contract really exists on-chain through the live Soroban RPC, shows its Wasm hash, and lets you browse its functions. Pick a function and you get typed argument fields; Simulate runs the call against live testnet through the official Stellar SDK, and the page hands you the exact `stellar contract invoke` command to run the call for real. It ships with presets for the XLM Stellar Asset Contract (the full 14-function SEP-41/SAC interface), plus Hello World and Increment examples, and a live status strip showing the latest ledger and RPC health. The page is upfront about where simulation ends and a wallet signature begins. A minimal Counter contract is included in `contracts/` as the example the Playground can call — it is source only and has not been deployed yet.
 
-<img src="frontend/assets/logo.jpg" alt="Ravine logo" width="200">
-
-Built by Ravine.
-
 ## What it does
 
 - Paste any testnet contract ID — it checks the contract really exists on-chain via the live Soroban RPC and shows its Wasm hash when found
@@ -84,3 +80,5 @@ cp .env.example .env
 - Raincover
 - Encore
 - Mutual
+
+Built by Ravine.
