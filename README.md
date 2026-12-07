@@ -6,7 +6,7 @@ Explore and call live Soroban smart contracts on the Stellar testnet, right from
 
 This repo is the Soroban Playground website — a place to explore Soroban smart contracts on the Stellar testnet without installing anything: paste a contract ID to check it exists on-chain, browse its functions, simulate calls against live testnet, and copy the exact Stellar CLI command to run a call for real.
 
-<img src="logo.jpg" alt="Ravine logo" width="200">
+<img src="assets/logo.jpg" alt="Ravine logo" width="200">
 
 Built by Ravine.
 
