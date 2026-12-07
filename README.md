@@ -50,6 +50,33 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000 in your browser. The live features (testnet contract lookup, live simulation) need an internet connection.
 
+## Contracts (Rust)
+
+The repo includes one minimal example contract in `contracts/` — a Counter the Playground can call on testnet:
+
+- `increment()` — adds 1 to a stored counter, emits an `incr` event with the new value, and returns it.
+- `get()` — returns the current value (0 before any increment).
+- `reset()` — sets the counter back to 0. Anyone may call it — this is a demo contract, not production.
+
+Run the tests with:
+
+```bash
+cd contracts
+cargo test
+```
+
+The contract is included as source only and is **not yet deployed** — there is no contract ID for it yet. Deploy it with the Stellar CLI (`stellar contract build`, then `stellar contract deploy`) and put the resulting ID in `.env` as `CONTRACT_ID`.
+
+## Environment
+
+Copy `.env.example` to `.env` and fill in the values:
+
+```bash
+cp .env.example .env
+```
+
+`.env` is gitignored and must never be committed. It holds public config only (network, RPC URLs, contract ID) — no secrets.
+
 ## Part of the Stellar Soroban Hub set
 
 - Soroban Playground (this repo)
